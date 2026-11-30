@@ -13,7 +13,7 @@ One tool, many engines — health-aware fallback, durable results, counted usage
 
 最近一次核验：DeepSeek Harness `dsh-v0.2.3-alpha.1`（2026-11-22）。
 
-[简体中文](README-zh.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
+[简体中文](README.zh.md) · [Español](README.es.md) · [Português](README.pt.md) · [हिन्दी](README.hi.md)
 
 > 🧊 **FROZEN since 2026-10-05** — only real breakages are fixed. The ecosystem has converged on a more widely adopted implementation, recorded below.
 
