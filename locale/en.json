@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Draw",
+    "description": "Unified static-image generation router for DeepSeek Harness: one image_generate tool with standard parameters, config-driven OpenAI-compatible engine routing with health-aware fallback, durable workspace results and per-session quota."
+  }
+}
