@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-draw-hero-en-dark.webp">
-  <img src="docs/assets/dsh-draw-hero-en-light.webp" width="100%" alt="dsh-draw: स्वास्थ्य-जागरूक इंजन श्रृंखला पर एक image_generate टूल (openai HTTP 429 के साथ विफल, cogview ने सेवा दी), चार उत्पन्न छवियाँ टिकाऊ अनुलग्नकों के रूप में सहेजी गईं, और सत्र कोटा मीटर">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-hero-en-light.webp" width="100%" alt="dsh-draw: स्वास्थ्य-जागरूक इंजन श्रृंखला पर एक image_generate टूल (openai HTTP 429 के साथ विफल, cogview ने सेवा दी), चार उत्पन्न छवियाँ टिकाऊ अनुलग्नकों के रूप में सहेजी गईं, और सत्र कोटा मीटर">
 </picture>
 
 # 🎨 dsh-draw
@@ -44,7 +44,7 @@ dsh plugin --profile <name> add dsh-draw
 
 ## इंस्टॉल और अनइंस्टॉल
 
-![dsh-draw का असली टर्मिनल रन](docs/assets/dsh-draw-demo.gif)
+![dsh-draw का असली टर्मिनल रन](https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-demo.gif)
 
 *इस रिपॉज़िटरी में दर्ज असली रन का एनिमेटेड रीप्ले।*
 
@@ -61,7 +61,7 @@ DeepSeek Harness के लिए एकीकृत स्थिर-छवि �
 
 एक टूल, कई इंजन — स्वास्थ्य-सजग फ़ॉलबैक, टिकाऊ परिणाम, गिना हुआ उपयोग।
 
-![dsh-draw कार्यप्रवाह आरेख: कॉल → प्लगइन → परिणाम।](docs/assets/dsh-draw-flow.svg)
+![dsh-draw कार्यप्रवाह आरेख: कॉल → प्लगइन → परिणाम।](https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-flow.svg)
 
 *कार्यप्रवाह: कॉल → प्लगइन → परिणाम। नीचे के उदाहरण वास्तविक कमांड सतह का उपयोग करते हैं।*
 

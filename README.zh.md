@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-draw-hero-zh-dark.webp">
-  <img src="docs/assets/dsh-draw-hero-zh-light.webp" width="100%" alt="dsh-draw：一个 image_generate 工具走健康感知的引擎链（openai 以 HTTP 429 失败，由 cogview 接续），四张生成的图片保存为持久附件，另有会话配额计量">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-hero-zh-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-hero-zh-light.webp" width="100%" alt="dsh-draw：一个 image_generate 工具走健康感知的引擎链（openai 以 HTTP 429 失败，由 cogview 接续），四张生成的图片保存为持久附件，另有会话配额计量">
 </picture>
 
 # 🎨 dsh-draw
@@ -48,7 +48,7 @@ DeepSeek Harness 的统一静态图像生成路由。
 
 一个工具、多个引擎 —— 健康感知回退、结果持久、用量记账。
 
-![dsh-draw 工作流图：调用 → 插件 → 结果。](docs/assets/dsh-draw-flow.svg)
+![dsh-draw 工作流图：调用 → 插件 → 结果。](https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-flow.svg)
 
 *工作流概览：调用 → 插件 → 结果。下面的示例使用实际命令面。*
 
@@ -118,7 +118,7 @@ measured 2026-10-05 · from the README's FROZEN maintenance table (npm weekly do
 
 ## 快速开始
 
-![dsh-draw 真实终端运行](docs/assets/dsh-draw-demo.gif)
+![dsh-draw 真实终端运行](https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-demo.gif)
 
 *本仓库一次真实运行的动图回放。*
 

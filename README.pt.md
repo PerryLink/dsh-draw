@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-draw-hero-en-dark.webp">
-  <img src="docs/assets/dsh-draw-hero-en-light.webp" width="100%" alt="dsh-draw: uma ferramenta image_generate sobre uma cadeia de motores ciente da saúde (openai falhou com HTTP 429, cogview atendeu), quatro imagens geradas salvas como anexos duráveis e o medidor de cota da sessão">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-hero-en-light.webp" width="100%" alt="dsh-draw: uma ferramenta image_generate sobre uma cadeia de motores ciente da saúde (openai falhou com HTTP 429, cogview atendeu), quatro imagens geradas salvas como anexos duráveis e o medidor de cota da sessão">
 </picture>
 
 # 🎨 dsh-draw
@@ -44,7 +44,7 @@ dsh plugin --profile <name> add dsh-draw
 
 ## Instalação e desinstalação
 
-![dsh-draw: execução real de terminal](docs/assets/dsh-draw-demo.gif)
+![dsh-draw: execução real de terminal](https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-demo.gif)
 
 *Repetição animada de uma execução real registrada neste repositório.*
 
@@ -61,7 +61,7 @@ Roteamento unificado de geração de imagens estáticas para o DeepSeek Harness.
 
 Uma ferramenta, muitos motores — fallback ciente da saúde, resultados duráveis, uso contabilizado.
 
-![Diagrama de fluxo de dsh-draw: chamada → plugin → resultado.](docs/assets/dsh-draw-flow.svg)
+![Diagrama de fluxo de dsh-draw: chamada → plugin → resultado.](https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-flow.svg)
 
 *Visão geral do fluxo: chamada → plugin → resultado. Os exemplos abaixo usam a superfície real de comandos.*
 

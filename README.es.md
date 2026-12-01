@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-draw-hero-en-dark.webp">
-  <img src="docs/assets/dsh-draw-hero-en-light.webp" width="100%" alt="dsh-draw: una herramienta image_generate sobre una cadena de motores con reconocimiento de estado (openai falló con HTTP 429, cogview sirvió), cuatro imágenes generadas guardadas como adjuntos duraderos y el medidor de cuota de la sesión">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-hero-en-light.webp" width="100%" alt="dsh-draw: una herramienta image_generate sobre una cadena de motores con reconocimiento de estado (openai falló con HTTP 429, cogview sirvió), cuatro imágenes generadas guardadas como adjuntos duraderos y el medidor de cuota de la sesión">
 </picture>
 
 # 🎨 dsh-draw
@@ -44,7 +44,7 @@ dsh plugin --profile <name> add dsh-draw
 
 ## Instalación y desinstalación
 
-![dsh-draw: ejecución real de terminal](docs/assets/dsh-draw-demo.gif)
+![dsh-draw: ejecución real de terminal](https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-demo.gif)
 
 *Repetición animada de una ejecución real registrada en este repositorio.*
 
@@ -61,7 +61,7 @@ Enrutamiento unificado de generación de imágenes estáticas para DeepSeek Harn
 
 Una herramienta, muchos motores — respaldo consciente de salud, resultados duraderos, uso contabilizado.
 
-![Diagrama de flujo de dsh-draw: llamada → plugin → resultado.](docs/assets/dsh-draw-flow.svg)
+![Diagrama de flujo de dsh-draw: llamada → plugin → resultado.](https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-flow.svg)
 
 *Resumen del flujo: llamada → plugin → resultado. Los ejemplos siguientes usan la superficie de comandos real.*
 
