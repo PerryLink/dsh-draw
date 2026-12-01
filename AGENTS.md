@@ -19,7 +19,7 @@ Standalone DeepSeek Harness plugin repository (`dsh-draw`). Development follows 
 - `src/wire.ts` — the wire vocabulary, its zod v4 schemas, and the single invocation-descriptor list shared verbatim by the host `./typert` manifest (`src/typert.host.ts`) and the client Remote contribution (`src/client/remote.ts`).
 - `src/client/` — browser half: `$mount` the Remote contribution, register the keyed `tool.call.toolview` result card (key `image_generate`) and the `settings.plugins.tab` entry id `draw`, pure presenters in `present.ts`, inline scoped stylesheet in `styles.ts`, en/zh dictionaries. The `tool.call.toolview` SlotMap member is declared locally because the harness ui-tool package index does not re-export its contract declaration (identical shapes merge when both land). **The card is dispatched by tool name in EVERY stage of the call** (`preparing`/`start`/`result`, each with its own block), so it owes an in-flight row to the stages before `result`: an occupied keyed cell never reaches the owner fallback, which means answering a prepared stage with `undefined` blanks the row instead of restoring the host's generic one. `present.ts` owns the stage vocabulary (`TOOL_CALL_PHASES` / `toolCallPhase` / `presentToolCallPhase`) and fails loudly on a stage outside it.
 - `tests/` — vitest; REAL `Context` + `SessionStore`/`Session`/`ToolRuntime` from the `0.1.7-rc.2` peers, scripted transport (injected through the `dsh-draw/transport` seam), a real `AttachmentStore` subclass keeping images in memory, and a fake credential provider. The browser-half component specs are `.tsx` and render through `react-dom/server` (`vitest.config.ts` includes `tests/**/*.spec.{ts,tsx}`).
-- `scripts/loader-runner.mjs` re-throws the first `FiberState.FAILED` loader row's error. Under `cordis-plugin-loader` `1.0.6-alpha.1` a rejected row no longer fails `loader.await()` (its body only drains `_initTask || fiber.inertia`; cordis's `Fiber._reload()` catches the error and reports it through `ctx.logger.error`, which a sink-less composition swallows) — measured 2026-10-04: without the re-throw `tests/composition.spec.ts`'s unknown-`defaultEngine` negation exited non-zero on the downstream "image_generate tool is missing (registered: )" symptom instead of the cross-field config reason. `DSH_LOADER_RUNNER_NO_RETHROW=1` disables it for re-measurement only.
+- `scripts/loader-runner.mjs` re-throws the first `FiberState.FAILED` loader row's error. Under `cordis-plugin-loader` `1.0.6-alpha.1` a rejected row no longer fails `loader.await()` (its body only drains `_initTask || fiber.inertia`; cordis's `Fiber._reload()` catches the error and reports it through `ctx.logger.error`, which a sink-less composition swallows) — measured: without the re-throw `tests/composition.spec.ts`'s unknown-`defaultEngine` negation exited non-zero on the downstream "image_generate tool is missing (registered: )" symptom instead of the cross-field config reason. `DSH_LOADER_RUNNER_NO_RETHROW=1` disables it for re-measurement only.
 
 ## Hard rules applied here
 
@@ -31,14 +31,22 @@ Standalone DeepSeek Harness plugin repository (`dsh-draw`). Development follows 
 - **Read-only panel.** The settings tab reads `draw/status`; the only writes are the credential set/unset calls on the official seam.
 - **Sanitized display.** Everything shown to a human passes through `src/sanitize.ts`; secret values never reach a display.
 
-## Build & checks
+## Commands
 
 `typescript` + `tsdown` are regular `dependencies` (git-channel `prepare` builds with production dependencies alone); `zod` is the only bundled dependency (the wire codecs ride the host and client bundles). `scripts/prepare.mjs` wipes `lib/`, emits `lib/types` (tsc), then bundles `lib/index.js` + `lib/typert.host.js` + `lib/client.js` (tsdown; the browser bundle carries the shell's `window.__ModuleLoader__.load` handshake).
 
 `pnpm run typecheck && pnpm run typecheck:ci && pnpm test && pnpm run build && pnpm run verify:self-contained && pnpm run verify:host-contract && pnpm run verify:artifacts && pnpm pack`. The plain `typecheck` resolves the local harness checkout's fresh type faces through tsconfig `paths`; `typecheck:ci` resolves the npm-published `0.1.7-rc.2` faces (no paths) and is what CI runs — keep both green. `verify:host-contract` is the third ruler, because **both typechecks are blind to the locally-declared `tool.call.toolview` contract** (a local declaration merges into the `SlotMap` interface and becomes the program's authority, so the host's real union is never checked): it reads the host's own `ToolCallPhaseProps` declaration plus the renderer's keyed dispatch and fails loudly on drift. The checkout is a local artifact, so without one it verifies what it can and says so; with one, every check runs.
+
+## Gate
+
+CI (`.github/workflows/ci.yml`) runs `typecheck:ci`, `test`, `test:coverage`, `lint`, `check:readmes`, `build`, `verify:self-contained` and `verify:host-contract`; a red run blocks release.
 
 ## Docs
 
 - Five-language READMEs (`README.md`, `README-zh.md`, `README-es.md`, `README-pt.md`, `README-hi.md`) — keep all five in sync; the English file is the source of truth.
 - GitHub topics `dsh`, `dsh-plugin`, `deepseek-harness`, `deepseek`, `cordis`, `image-generation`, `openai-images`, `cogview`, `zhipu`, `text-to-image` (mirror `package.json` keywords; the ecosystem's visibility channel is the `dsh-plugin` topic).
 - License is Apache-2.0 (`LICENSE` + the package.json `license` field); `THIRD_PARTY_NOTICES.md` documents the bundled and build-time dependencies.
+
+## Release
+
+Tag `v<x.y.z>` and let `.github/workflows/release.yml` gate and publish to npm with provenance; keep `CHANGELOG.md` current and build the GitHub Release from its stamped section.
