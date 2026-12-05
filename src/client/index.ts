@@ -31,7 +31,7 @@ export type { DrawSettingsTabInjected, DrawSettingsTabProps } from './DrawSettin
 export type { DrawLocaleKey } from './locales.ts'
 export { presentDrawPanel, presentDrawResult, type PresentedDrawPanel, type PresentedDrawResult, type PresentedEngineRow } from './present.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Image-generation card and panel copy. */
     'draw': DrawLocaleKey

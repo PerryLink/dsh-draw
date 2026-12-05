@@ -148,7 +148,12 @@ if (!existsSync(hostSlots)) {
     const renderer = readFileSync(hostRenderer, 'utf8')
     const keyed = renderer.match(/spec\.kind === 'keyed'[\s\S]{0,400}?\n {2}\}/u)?.[0] ?? ''
     const fallsBackOnEmptyCell = /const occupied = entries\.some\(/u.test(keyed)
-      && /occupied \? deadCell\(\) : <>\{opts\?\.fallback \?\? null\}<\/>/u.test(keyed)
+      && (
+        /occupied \? deadCell\(\) : <>\{opts\?\.fallback \?\? null\}<\/>/u.test(keyed)
+        // 0.2.3 moved the empty-cell arm into the outlet helper; the invariant
+        // (fallback only when the cell is unoccupied) is unchanged.
+        || /occupied \? deadCell\(\) : outlet\(opts\?\.fallback, moduleName\)/u.test(keyed)
+      )
     if (!fallsBackOnEmptyCell) {
       fail(
         'the Host keyed dispatch no longer matches "fallback only for an empty cell": '

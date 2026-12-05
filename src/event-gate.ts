@@ -14,8 +14,9 @@
  * @module dsh-draw/event-gate
  */
 
-import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { KNOWN_SESSION_EVENT_TYPES } from '@deepseek-ai/dsh-session'
+import { checkSessionLog, KNOWN_SESSION_EVENT_TYPES, SessionId } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import { Session } from '@deepseek-ai/dsh-session-store'
 
 /** One gate decision: whether to append, and whether to mark ignorable. */
 export interface EventGateDecision {
@@ -51,18 +52,21 @@ type EnvelopeAppend = (type: string, data: unknown, opts: { ignorable: boolean }
 
 /**
  * Probe whether the host `Session.append` stamps the ignorable envelope. Runs
- * on a fully detached SessionStore — never host persistence — appending one
- * probe event with `{ ignorable: true }` and reading the marker back. rc.6's
- * append silently drops the unknown options key (probe false), and the
- * envelope-less `0.1.2-alpha.1` append takes no options at all (probe false);
- * every failure is contained as "unsupported".
+ * on a fully detached Session over array-backed data — never host persistence
+ * — appending one probe event with `{ ignorable: true }` and reading the
+ * marker back. rc.6's append silently drops the unknown options key (probe
+ * false), the envelope-less `0.1.2-alpha.1` append takes no options at all
+ * (probe false), and the `0.2.3` store reserves `ignorable` for `plugin:`
+ * records, so it also probes false. Every failure is contained as
+ * "unsupported".
  *
  * @returns whether the envelope is honored.
  */
 export function probeIgnorableAppend(): boolean {
   try {
-    const store = new SessionStore(new Context())
-    const session = store.create()
+    const id = SessionId('dsh-draw-probe')
+    const data = new ArraySessionData(checkSessionLog(id, undefined, undefined, undefined, 'snapshot'))
+    const session = Session.fromData(data, { mode: 'create' })
     const event = (session.append as unknown as EnvelopeAppend)('draw/generated', {
       engine: 'probe',
       model: 'probe',

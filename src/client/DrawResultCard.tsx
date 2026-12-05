@@ -57,7 +57,7 @@ export interface ToolCallCommonProps {
  */
 export type ToolCallOwnerProps = ToolCallCommonProps & ToolCallPhaseProps
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /** Keyed atomic tool-call view, dispatched by the wire tool name. */
     'tool.call.toolview': { kind: 'keyed'; scope: 'session'; owner: ToolCallOwnerProps }

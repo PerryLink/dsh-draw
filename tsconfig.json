@@ -24,10 +24,10 @@
     "outDir": "lib/types",
     "paths": {
       "react": [
-        "../../../node_modules/.pnpm/@types+react@18.3.31/node_modules/@types/react/index.d.ts"
+        "./node_modules/@types/react/index.d.ts"
       ],
       "react/jsx-runtime": [
-        "../../../node_modules/.pnpm/@types+react@18.3.31/node_modules/@types/react/jsx-runtime.d.ts"
+        "./node_modules/@types/react/jsx-runtime.d.ts"
       ],
       "@deepseek-ai/cordis": [
         "../../../../deepseek-harness/vendor/cordis/lib/types/index.d.ts"
@@ -36,7 +36,10 @@
         "../../../../deepseek-harness/packages/typert/protocol/lib/types/index.d.ts"
       ],
       "@deepseek-ai/dsh-client-ui-slots": [
-        "../../../../deepseek-harness/packages/client/ui-slots/lib/types/index.d.ts"
+        "../../../../deepseek-harness/packages/client/ui-slots/lib/types/client/index.d.ts"
+      ],
+      "@deepseek-ai/dsh-client-ui-slots/client": [
+        "../../../../deepseek-harness/packages/client/ui-slots/lib/types/client/index.d.ts"
       ],
       "@deepseek-ai/dsh-client-locale/client": [
         "../../../../deepseek-harness/packages/client/locale/lib/types/client/index.d.ts"

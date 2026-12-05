@@ -14,8 +14,10 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import { AttachmentId, AttachmentStore, type ImageAttachmentRef, type SaveImageAttachment } from '@deepseek-ai/dsh-attachment'
 import type { CredentialRef } from '@deepseek-ai/dsh-credentials'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
-import SessionStore, { SessionId, type Session } from '@deepseek-ai/dsh-session'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import { buildSessionHeader, checkSessionLog, SessionId, type Session } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import { HttpError, type HttpRequest, type HttpResponse, type HttpTransport } from '../src/http.ts'
 import type { DrawerEventSink } from '../src/drawer.ts'
@@ -147,6 +149,27 @@ export interface Harness {
 }
 
 /**
+ * Create one live test session without a persistence backend: the 0.2.3
+ * replacement for the removed synchronous `ctx.sessions.create`. Array-backed
+ * data goes through `SessionStore.prepare`, then `enter` + `announce` inside a
+ * fiber effect, so `session/created` fires and the store owns the session.
+ *
+ * @param ctx - context with the real `SessionStore` already mounted.
+ * @param id - explicit session identity (0.2.3 requires one).
+ * @returns the store-owned, announced session.
+ */
+export function createTestSession(ctx: Context, id: SessionId): Session {
+  const header = buildSessionHeader(id)
+  const data = new ArraySessionData(checkSessionLog(id, header, undefined, undefined, 'snapshot'))
+  const session = ctx.sessions.prepare(data, { mode: 'create' })
+  ctx.effect(function* () {
+    yield ctx.sessions.enter(session)
+    ctx.sessions.announce(session)
+  }, `test: create session "${id}"`)
+  return session
+}
+
+/**
  * Mount real session/tool services plus this plugin with scripted network.
  *
  * @param options - assembly options.
@@ -155,12 +178,12 @@ export interface Harness {
 export async function mountHarness(options: HarnessOptions = {}): Promise<Harness> {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
-  const session = ctx.sessions.create(SessionId('dsh-draw-harness'))
+  const session = createTestSession(ctx, SessionId('dsh-draw-harness'))
   session.append('turn/start', { turn: 1 })
   ctx.provide('systemPrompt', { tools: () => () => undefined, section: () => () => undefined } as never)
   await ctx.plugin(ToolRuntime)
-  // 0.2.2: raw batch execution lives behind a pluggable executor.
-  await ctx.plugin(NativeToolExecutor)
+  // 0.2.3: dispatch resolves through a selected root registry.
+  await ctx.plugin(NativeToolRegistry)
 
   const transport = new ScriptedTransport()
   ctx.provide('dsh-draw/transport', transport)

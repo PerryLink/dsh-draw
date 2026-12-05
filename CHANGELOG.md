@@ -51,6 +51,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.31] - 2026-12-05
+
+### Changed
+
+- **DeepSeek Harness 0.2.3-alpha.4.** devDependencies align on the alpha.4 host line (cordis `4.2.0-alpha.3`, loader/include `1.2.0-alpha.3`, schemastery `3.20.0-alpha.3`, zod `4.6.6`), `engines.dsh` appends `>=0.2.3-0 <0.3.0-0`, and every `@deepseek-ai/dsh-*` peer range keeps its append-only history. React moves to `^19.3.1` with `@types/react`/`@types/react-dom` at `~19.3` for the 0.2.3 client runtime.
+- **Session API migration.** The mount-time ignorable-envelope probe now builds a detached `Session.fromData(...)` over `ArraySessionData` instead of constructing a `SessionStore` and calling the removed `store.create()`; `@deepseek-ai/dsh-session-store` and `@deepseek-ai/dsh-session-data` join the runtime peers. Tests create live sessions through `SessionStore.prepare` + `enter` + `announce` over array-backed data, replacing the removed synchronous `ctx.sessions.create()`.
+- **Client slot augmentation follows the 0.2.3 subpath.** The `SlotMap` and `LocaleNamespaceMap` declarations target `@deepseek-ai/dsh-client-ui-slots/client`, the module the host locale/tool packages augment, so the `draw` namespace still merges.
+- **Test tool composition.** The harness mounts `@deepseek-ai/dsh-tool-registry-native` (replacing `dsh-tool-executor-native`), projects the registered schema through `projectToolSchema`, and the Loader composition suite gets a 30 s budget for its cold child process. `verify:host-contract` accepts the 0.2.3 `outlet(...)` form of the empty-keyed-cell fallback while still rejecting any occupied-cell fallback.
+
 ## [0.2.30] - 2026-11-26
 
 ### Fixed

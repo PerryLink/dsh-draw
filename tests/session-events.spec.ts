@@ -6,19 +6,21 @@
  */
 
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { appendDrawGenerated, drawGeneratedEvents } from '../src/session-events.ts'
 import { PLUGIN_VERSION } from '../src/version.ts'
+import { createTestSession } from './harness.ts'
 
 describe('draw/generated event', () => {
   it('appends one event and folds it back in order', async () => {
     const ctx = new Context()
     await ctx.plugin(SessionStore)
-    const session = ctx.sessions.create(SessionId('event-harness'))
+    const session = createTestSession(ctx, SessionId('event-harness'))
     session.append('turn/start', { turn: 1 })
     appendDrawGenerated(session, {
       engine: 'openai', model: 'm', source: 'tool', prompt: 'p', size: 'square', quality: 'auto',

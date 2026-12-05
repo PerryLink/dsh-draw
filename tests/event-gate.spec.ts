@@ -2,15 +2,17 @@
  * The adaptive session-event gate: host-known types append plainly, unknown
  * types append with the `ignorable` envelope only when the host honors it, and
  * are skipped otherwise — an unknown, unmarked event would make the session
- * refuse to load on restart under the rc.6/rc.7 static whitelist. On the
- * pinned rc.6 peers the probe reads false, so commits ride the in-memory
- * fallback ledger and quota stays exact for the live session.
+ * refuse to load on restart under the rc.6/rc.7 static whitelist. On the 0.2.3
+ * host line the probe still reads false (the store reserves the `ignorable`
+ * marker for `plugin:` records), so commits ride the in-memory fallback
+ * ledger and quota stays exact for the live session.
  *
  * @module dsh-draw/test/event-gate.spec
  */
 
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { KNOWN_SESSION_EVENT_TYPES, SessionId } from '@deepseek-ai/dsh-session'
+import { KNOWN_SESSION_EVENT_TYPES, SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import { describe, expect, it } from 'vitest'
 import { makeEventGate, makeHostEventGate, probeIgnorableAppend } from '../src/event-gate.ts'
 import { quotaState } from '../src/quota.ts'
@@ -20,6 +22,7 @@ import {
   fallbackDrawGeneratedEvents,
   type DrawGeneratedEvent,
 } from '../src/session-events.ts'
+import { createTestSession } from './harness.ts'
 
 function eventOf(over: Partial<DrawGeneratedEvent> = {}): DrawGeneratedEvent {
   return {
@@ -31,7 +34,7 @@ function eventOf(over: Partial<DrawGeneratedEvent> = {}): DrawGeneratedEvent {
 async function makeSession(id: string): Promise<import('@deepseek-ai/dsh-session').Session> {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
-  return ctx.sessions.create(SessionId(id))
+  return createTestSession(ctx, SessionId(id))
 }
 
 describe('makeEventGate', () => {
@@ -51,10 +54,10 @@ describe('makeEventGate', () => {
   })
 })
 
-describe('probeIgnorableAppend (pinned rc.6 peers)', () => {
-  // Flips to true once the pinned peers gain the append envelope; the gate
-  // assertions below stay valid under either reading.
-  it('reads false: rc.6 append drops the unknown envelope options key', () => {
+describe('probeIgnorableAppend (0.2.3 host line)', () => {
+  // Flips to true only when the host gains an envelope for non-plugin event
+  // types; the gate assertions below stay valid under either reading.
+  it('reads false: the 0.2.3 store does not stamp a non-plugin event', () => {
     expect(probeIgnorableAppend()).toBe(false)
   })
 

@@ -6,15 +6,18 @@
  * @module dsh-draw/test/tool.spec
  */
 
+import { Context } from '@deepseek-ai/cordis'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
-import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { projectToolSchema, type ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import { describe, expect, it } from 'vitest'
 import { resolveConfig } from '../src/config.ts'
 import { imageGenerateTool } from '../src/tool.ts'
 import { Drawer } from '../src/drawer.ts'
 import { EngineRouter } from '../src/router.ts'
 import { CallId } from './call-id.ts'
-import { FakeAttachmentStore, mountHarness, ScriptedTransport, testEventSink, type Harness } from './harness.ts'
+import { createTestSession, FakeAttachmentStore, mountHarness, ScriptedTransport, testEventSink, type Harness } from './harness.ts'
 
 function okImages(count = 1) {
   const items = Array.from({ length: count }, () => ({ b64_json: btoa(`img-${Math.random()}`) }))
@@ -44,7 +47,7 @@ describe('image_generate through the real registry', () => {
     expect(harness.ctx.tools.get('image_generate')).toBeDefined()
     // The registry's normalized model projection: `required: true` collapses
     // into the top-level required list and the parameter surface stays intact.
-    const schema = harness.ctx.tools.schemas().find(entry => entry.name === 'image_generate')!
+    const schema = projectToolSchema(harness.ctx.tools.get('image_generate')!, false)
     expect(schema.parameters).toMatchObject({
       type: 'object',
       required: ['prompt'],
@@ -94,11 +97,9 @@ describe('imageGenerateTool construction', () => {
     const transport = new ScriptedTransport()
     transport.next = okImages(1)
     const router = new EngineRouter(config, { failureThreshold: 2, cooldownMs: 60_000 })
-    const { Context } = await import('@deepseek-ai/cordis')
-    const SessionStoreModule = await import('@deepseek-ai/dsh-session')
     const ctx = new Context()
-    await ctx.plugin(SessionStoreModule.default as unknown as import('@deepseek-ai/cordis').Plugin, {})
-    const session = ctx.sessions.create(SessionStoreModule.SessionId('standalone'))
+    await ctx.plugin(SessionStore)
+    const session = createTestSession(ctx, SessionId('standalone'))
     session.append('turn/start', { turn: 1 })
     await ctx.plugin(FakeAttachmentStore as unknown as import('@deepseek-ai/cordis').Plugin, {})
     const attachments = ctx.get('attachments') as unknown as FakeAttachmentStore

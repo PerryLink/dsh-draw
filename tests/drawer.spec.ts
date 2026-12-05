@@ -7,13 +7,14 @@
  */
 
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { SessionId, type Session } from '@deepseek-ai/dsh-session'
+import { SessionId, type Session } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import { describe, expect, it } from 'vitest'
 import { resolveConfig } from '../src/config.ts'
 import { Drawer } from '../src/drawer.ts'
 import type { HttpRequest, HttpResponse, HttpTransport } from '../src/http.ts'
 import { EngineRouter } from '../src/router.ts'
-import { FakeAttachmentStore, testEventSink } from './harness.ts'
+import { createTestSession, FakeAttachmentStore, testEventSink } from './harness.ts'
 
 const config = resolveConfig(undefined)
 
@@ -40,7 +41,7 @@ async function assemble(options: { session?: boolean; attachments?: boolean } = 
   await ctx.plugin(SessionStore)
   let session: Session | undefined
   if (options.session !== false) {
-    session = ctx.sessions.create(SessionId('drawer-harness'))
+    session = createTestSession(ctx, SessionId('drawer-harness'))
     session.append('turn/start', { turn: 1 })
   }
   if (options.attachments === true) await ctx.plugin(FakeAttachmentStore)
