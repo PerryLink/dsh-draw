@@ -1,12 +1,11 @@
 /**
  * Per-session quota accounting. The durable source of truth is the session
- * log: every completed generation commits one `draw/generated` event, and
- * quota folds those events, so usage survives restart and fork and cannot
- * drift from what the log records. On hosts that cannot carry the event
- * safely (rc.6/rc.7 static whitelist without the ignorable envelope), commits
- * land in the in-memory fallback ledger instead and quota folds both sources —
- * live-session accounting stays exact; cross-restart durability resumes when
- * the host gains a plugin event surface.
+ * log: every completed generation commits one `plugin:dsh-draw/generated`
+ * record (the 0.2.3 plugin-record surface), and quota folds those records, so
+ * usage survives restart and fork and cannot drift from what the log records.
+ * Legacy `draw/generated` events from older logs are folded too. When even the
+ * plugin-record append fails, the commit lands in the in-memory fallback ledger
+ * and quota folds both sources — live-session accounting stays exact.
  *
  * @module dsh-draw/quota
  */
@@ -52,9 +51,9 @@ export interface QuotaAllowance {
 export type QuotaCheck = QuotaAllowance | QuotaDenial
 
 /**
- * Fold one session's `draw/generated` events into current usage: logged events
- * first, then the in-memory fallback ledger (disjoint — a commit lands in
- * exactly one of them).
+ * Fold one session's generation records into current usage: log records first,
+ * then the in-memory fallback ledger (disjoint — a commit lands in exactly one
+ * of them).
  *
  * @param session - session whose log and ledger are folded.
  * @returns generation and byte totals.
@@ -64,7 +63,7 @@ export function quotaState(session: Session): QuotaState {
   let bytes = 0
   for (const event of drawGeneratedEvents(session)) {
     generations += 1
-    bytes += event.data.bytes
+    bytes += event.bytes
   }
   for (const event of fallbackDrawGeneratedEvents(session)) {
     generations += 1

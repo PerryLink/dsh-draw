@@ -15,6 +15,7 @@ import { Drawer } from '../src/drawer.ts'
 import type { HttpRequest, HttpResponse, HttpTransport } from '../src/http.ts'
 import { EngineRouter } from '../src/router.ts'
 import { createTestSession, FakeAttachmentStore, testEventSink } from './harness.ts'
+import { drawGeneratedEvents } from '../src/session-events.ts'
 
 const config = resolveConfig(undefined)
 
@@ -70,9 +71,10 @@ describe('Drawer.generate', () => {
       expect(outcome.fallbackUsed).toBe(false)
     }
     expect(attachments?.saved).toHaveLength(2)
-    const events = session!.snapshotEvents().filter(event => event.type === 'draw/generated')
+    const events = drawGeneratedEvents(session!)
     expect(events).toHaveLength(1)
-    expect(events[0]?.data).toMatchObject({ engine: 'openai', source: 'tool', size: 'landscape', count: 2 })
+    expect(events[0]).toMatchObject({ engine: 'openai', source: 'tool', size: 'landscape', count: 2 })
+    expect(session!.snapshotEvents().filter(event => (event.type as string) === 'plugin:dsh-draw/generated')).toHaveLength(1)
   })
 
   it('rejects an empty prompt before any engine call', async () => {

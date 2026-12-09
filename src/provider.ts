@@ -17,6 +17,7 @@ import {
   type EngineDeps,
   type ProducedImage,
 } from './engine.ts'
+import { isSameOriginUrl, requestWithinOrigin } from './http.ts'
 import type { StandardImageRequest } from './translate.ts'
 import { translateRequest } from './translate.ts'
 
@@ -86,18 +87,22 @@ function parseJson(engine: ResolvedEngineConfig, body: Uint8Array): Record<strin
   return parsed as Record<string, unknown>
 }
 
-/** Download one image URL with an explicit authorization header value. */
+/**
+ * Download one image URL, attaching the authorization header only while the
+ * URL stays on the configured engine origin. Vendor output URLs usually live
+ * on a CDN, so the credential must never follow the response off-origin.
+ */
 async function downloadImage(
   engine: ResolvedEngineConfig,
   url: string,
-  authorization: string,
+  headers: Readonly<Record<string, string>>,
   deps: EngineDeps,
   signal?: AbortSignal,
 ): Promise<Uint8Array> {
-  const response = await deps.transport.request({
-    method: 'GET',
+  const response = await requestWithinOrigin(deps.transport, {
     url,
-    headers: { authorization },
+    scopeUrl: engine.baseUrl,
+    headers,
     ...(signal === undefined ? {} : { signal }),
   })
   if (response.status < 200 || response.status >= 300) {
@@ -140,7 +145,12 @@ const replicateProvider: EngineProvider = {
     const urls = typeof prediction['urls'] === 'object' && prediction['urls'] !== null
       ? prediction['urls'] as Record<string, unknown>
       : {}
-    const pollUrl = typeof urls['get'] === 'string' && urls['get'] !== '' ? urls['get'] : `${engine.baseUrl}/predictions/${id}`
+    // The poll URL comes from the response; only follow it while it stays on
+    // the configured engine origin, otherwise the bearer would leak.
+    const advertisedPollUrl = typeof urls['get'] === 'string' && urls['get'] !== '' ? urls['get'] : undefined
+    const pollUrl = advertisedPollUrl !== undefined && isSameOriginUrl(advertisedPollUrl, engine.baseUrl)
+      ? advertisedPollUrl
+      : `${engine.baseUrl}/predictions/${id}`
     for (let poll = 0; poll < REPLICATE_MAX_POLLS; poll += 1) {
       signal?.throwIfAborted()
       const status = typeof prediction['status'] === 'string' ? prediction['status'] : ''
@@ -172,7 +182,7 @@ const replicateProvider: EngineProvider = {
       if (typeof item !== 'string' || item === '') {
         throw new EngineCallError('parse', 'parse', `engine "${engine.id}" prediction returned a non-URL output entry`)
       }
-      images.push({ data: await downloadImage(engine, item, `Bearer ${credential}`, deps, signal), mediaType: engine.imageMediaType })
+      images.push({ data: await downloadImage(engine, item, { authorization: `Bearer ${credential}` }, deps, signal), mediaType: engine.imageMediaType })
     }
     if (images.length === 0) {
       throw new EngineCallError('parse', 'parse', `engine "${engine.id}" prediction returned no images`)
@@ -215,7 +225,7 @@ const falProvider: EngineProvider = {
       if (typeof url !== 'string' || url === '') {
         throw new EngineCallError('parse', 'parse', `engine "${engine.id}" returned an image entry without a URL`)
       }
-      images.push({ data: await downloadImage(engine, url, `Key ${credential}`, deps, signal), mediaType: engine.imageMediaType })
+      images.push({ data: await downloadImage(engine, url, { authorization: `Key ${credential}` }, deps, signal), mediaType: engine.imageMediaType })
     }
     if (images.length === 0) {
       throw new EngineCallError('parse', 'parse', `engine "${engine.id}" returned no images`)

@@ -103,7 +103,7 @@ export interface DrawerDeps {
   sessions?: () => SessionStore | undefined
 }
 
-/** How the drawer commits the `draw/generated` accounting event. */
+/** The legacy `draw/generated` fallback sink used when the host cannot append a plugin record. */
 export interface DrawerEventSink {
   /** The adaptive session-event gate, probed at mount. */
   gate: EventGate

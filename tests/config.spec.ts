@@ -50,6 +50,24 @@ describe('resolveConfig', () => {
     })).toThrow(/must not embed credentials/u)
   })
 
+  it('rejects plain http on a non-loopback host', () => {
+    expect(() => resolveConfig({
+      engines: [{ id: 'a', baseUrl: 'http://api.example.com/v1', model: 'm', apiKeyRef: 'A_KEY' }],
+    })).toThrow(/plain http is allowed only for loopback hosts/u)
+  })
+
+  it('allows plain http only on loopback hosts', () => {
+    for (const baseUrl of ['http://127.0.0.1:11434/v1', 'http://127.8.9.10:8080/v1', 'http://localhost:8188/v1', 'http://[::1]:8000/v1']) {
+      const resolved = resolveConfig({
+        engines: [{ id: 'local', baseUrl, model: 'm', apiKeyRef: 'LOCAL_KEY' }],
+      })
+      expect(resolved.engines[0]?.baseUrl).toBe(baseUrl)
+    }
+    expect(() => resolveConfig({
+      engines: [{ id: 'a', baseUrl: 'https://api.example.com/v1', model: 'm', apiKeyRef: 'A_KEY' }],
+    })).not.toThrow()
+  })
+
   it('fails loud on an unknown defaultEngine', () => {
     expect(() => resolveConfig({ defaultEngine: 'nope' })).toThrow(/does not name a configured engine/u)
   })

@@ -99,15 +99,14 @@ measured 2026-10-05 · from the README's FROZEN maintenance table (npm weekly do
 
 | Superfície | Status |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.2.2-rc.4` (compatibilidade declarada para `0.1.5-rc.2`) |
-| Node | `^22.19.0 \|\| >=24.0.0` |
+| Harness | DeepSeek Harness `dsh-v0.2.3-alpha.4` (`>=0.2.3-alpha.4 <0.3.0`) |
+| Node | `^22.19.0 \|\| >=24.9.0` |
 | Motores | Qualquer endpoint de imagens compatível com OpenAI; presets para OpenAI Images (`gpt-image-1`) e Zhipu CogView (`cogview-3-flash`) |
 | Superfícies | Ferramenta host `image_generate` + cartão de resultado web + aba de ajustes de Plugins |
 
-A metade de navegador usa o `Context` do cordis e os pacotes de cliente publicados (`dsh-client-ui-slots`, `dsh-client-ui-settings`, `dsh-client-ui-tool`, `dsh-client-locale`, `dsh-client-connection`); ela não depende mais do pacote removido `dsh-client-runtime` (o bloco de chamada de ferramenta é lido por um contrato estrutural local), então a superfície de cliente também se alinha com hosts `0.1.2-rc.1`.
-0.1.2-rc.1 (adaptado em 2026-09-02): o envelope de sessão mantém seu campo ignorable apenas para compatibilidade de leitura de logs armazenados - o Session.append ainda não consegue estampá-lo, então o comportamento da porta não muda. Verificado em 2026-09-06 contra o checkout master dsh-v0.1.7-alpha.1 (cadeia completa de portas + smoke de instalação de perfil).
-0.1.6-alpha.2 (adaptado em 2026-09-18): o terceiro parâmetro de `Session.append` existe apenas para tipos de superfície e é um `SurfaceIntent`, nunca um envelope `ignorable`, então o tipo não-superfície `draw/generated` também não é gravado nesta linha — a cota é contada em memória por sessão e zera ao reiniciar a sessão (ver a nota de durabilidade de cota). Verificado em 2026-09-18 (typecheck duplo + suíte completa + portas self-contained/artifacts/readme).
-0.1.7-rc.2 (adaptado em 2026-10-04): o contrato de cliente `tool.call.toolview` dividiu seu owner em três estágios (`preparing` / `start` / `result`), e um cartão com chave agora é despachado enquanto os argumentos ainda chegam em streaming. Por isso o cartão de resultado também desenha sua linha em andamento para esses estágios anteriores: uma célula keyed ocupada nunca alcança a linha genérica do host, então responder a um estágio de preparação com nada deixava a linha em branco durante toda a janela de streaming. Nada mais muda: o cartão liquidado, a linha de contabilidade e o regenerar se comportam como antes. Verificado em 2026-09-23 (typecheck duplo + suíte completa + a nova porta host-contract).
+A metade de navegador usa o `Context` do cordis e os pacotes de cliente publicados (`dsh-client-ui-slots`, `dsh-client-ui-settings`, `dsh-client-ui-tool`, `dsh-client-locale`, `dsh-client-connection`); o bloco de chamada de ferramenta é lido por um contrato estrutural local.
+
+O piso de compatibilidade é `0.2.3-alpha.4`: a única versão publicada de `dsh-session-data` / `dsh-session-store` (portanto, o host instalável mais antigo) e a linha do host cuja API de registros de plugin `appendPluginRecord` este build usa. Linhas anteriores não são instaláveis — o registry não tem o pacote de sessão correspondente, então o npm rejeita a instalação do perfil na checagem de peers.
 
 ## O que você ganha
 
@@ -124,7 +123,7 @@ modelo                          harness
   │ image_generate {prompt, ...} ──▶ validar ──▶ checar cota ──▶ rotear
   │                                  openai ──(falha)──▶ cogview ──▶ imagens
   │ ◀── JSON canônico + blocos de imagem (referências de anexo duráveis)
-  │                       └── evento de sessão draw/generated (cota + auditoria)
+  │                       └── registro plugin:dsh-draw/generated (cota + auditoria)
 ```
 
 ## Início rápido
@@ -242,9 +241,9 @@ Exemplo de sobrescrita no patch do seu perfil:
 
 ## Permissões e dados
 
-- **Permissões**: o plugin só faz chamadas HTTPS de saída para os endpoints de motor configurados; todo o resto é somente leitura. As únicas escritas da aba de ajustes são as chamadas de definir/remover credenciais no seam oficial `ctx.credentials`.
-- **Dados**: as imagens geradas são salvas através do armazenamento de anexos oficial sob a política de anexos do harness. O uso de cota é dobrado dos eventos de sessão `draw/generated`, mais o livro auxiliar em memória em hosts que não podem registrar esses eventos — nada mais é armazenado.
-- **Registro de sessão**: o evento `draw/generated` registra motor, modelo, solicitação padronizada, totais de bytes e ids de anexo — os fatos de auditoria, nunca as chaves API. O evento só é anexado quando o host conhece o tipo ou honra o envelope `ignorable` (sondado na montagem); em hosts rc.6/rc.7 e no host sem envelope `0.1.2-rc.1` (que removeu o envelope e falha fechado em tipos desconhecidos na leitura) a carga vai para o livro auxiliar em memória, então gerar imagens não faz mais a sessão recusar reabrir.
+- **Permissões**: o plugin faz chamadas HTTPS de saída para os endpoints de motor configurados e para as URLs de download de imagens devolvidas por esses motores; todo o resto é somente leitura. A credencial do motor só é anexada enquanto a URL alvo (e cada salto de redirecionamento) permanece na origem do motor configurado — uma URL de CDN controlada pela resposta nunca recebe a chave. `http:` em texto claro só é aceito para motores loopback. As únicas escritas da aba de ajustes são as chamadas de definir/remover credenciais no seam oficial `ctx.credentials`.
+- **Dados**: as imagens geradas são salvas através do armazenamento de anexos oficial sob a política de anexos do harness. O uso de cota é dobrado dos registros de sessão duráveis `plugin:dsh-draw/generated`, mais o livro auxiliar em memória quando nem um registro de plugin pode ser anexado — nada mais é armazenado.
+- **Registro de sessão**: o registro `plugin:dsh-draw/generated` guarda motor, modelo, solicitação padronizada, totais de bytes e ids de anexo — os fatos de auditoria, nunca as chaves API. Na linha 0.2.3+ é um registro de plugin `ignorable`: leitores que não o conhecem o retêm e o ignoram, ele fica fora da superfície visível ao modelo e sobrevive a reinício e fork. Se o host não puder anexar um registro de plugin, a carga vai para o livro auxiliar em memória e o primeiro commit degradado avisa uma vez.
 
 ## Limites de segurança
 
@@ -258,14 +257,14 @@ Exemplo de sobrescrita no patch do seu perfil:
 - **Somente modelos de imagem.** Sem endpoints de vídeo, áudio ou edição; sem compreensão visual.
 - **Compatibilidade de motores.** Os motores devem falar a forma `POST /images/generations` da OpenAI (entrega base64 ou URL); extras específicos de cada provedor ficam de fora.
 - **Consciência de custo é estrutural.** O plugin conta chamadas e bytes, mas não conhece o preço dos motores — combine com `dsh-budget` para a governança de custo.
-- **Durabilidade de cota em rc.6/rc.7, 0.1.2-rc.1 e 0.1.6-alpha.2.** Em hosts cujo registro de sessão não pode carregar `draw/generated` (lista estática de eventos, sem envelope `ignorable`; `0.1.2-rc.1` removeu o envelope e falha fechado em tipos de evento desconhecidos na leitura; em `0.1.6-alpha.2` o terceiro parâmetro do append existe apenas para tipos de superfície, então um evento não-superfície não pode ser marcado), a cota continua exata na sessão viva a partir do livro auxiliar em memória, mas zera ao reiniciar; a contabilidade durável retorna em hosts com uma superfície de eventos para plugins. O primeiro commit recusado avisa uma vez, então a degradação deixa de ser silenciosa.
+- **Durabilidade de cota.** Na linha de host suportada `0.2.3-alpha.4+` o registro de geração é um registro de plugin durável, então a cota sobrevive a reinício e fork. Se o host não puder anexar um, a cota continua exata na sessão viva a partir do livro auxiliar em memória, mas zera ao reiniciar, e o primeiro commit degradado avisa uma vez.
 
 ## Desenvolvimento
 
 ```sh
-pnpm install        # node ^22.19 || >=24
+pnpm install        # node ^22.19 || >=24.9
 pnpm run typecheck  # tsc: src + tests contra o checkout local do harness
-pnpm run typecheck:ci  # tsc contra as faces publicadas 0.1.7-rc.2 (sem paths)
+pnpm run typecheck:ci  # tsc contra as faces publicadas 0.2.3-alpha.4 (sem paths)
 pnpm test           # vitest: 19 arquivos spec (transporte roteirizado, Context/Session/ToolRuntime reais)
 pnpm run build      # declarações tsc + bundles tsdown (lib/)
 pnpm run verify:self-contained  # as especificações de dependências resolvem pelo registry

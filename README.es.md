@@ -99,15 +99,14 @@ measured 2026-10-05 · from the README's FROZEN maintenance table (npm weekly do
 
 | Superficie | Estado |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.2.2-rc.4` (compatibilidad declarada para `0.1.5-rc.2`) |
-| Node | `^22.19.0 \|\| >=24.0.0` |
+| Harness | DeepSeek Harness `dsh-v0.2.3-alpha.4` (`>=0.2.3-alpha.4 <0.3.0`) |
+| Node | `^22.19.0 \|\| >=24.9.0` |
 | Motores | Cualquier endpoint de imágenes compatible con OpenAI; presets para OpenAI Images (`gpt-image-1`) y Zhipu CogView (`cogview-3-flash`) |
 | Superficies | Herramienta host `image_generate` + tarjeta de resultado web + pestaña de ajustes de Plugins |
 
-La mitad de navegador se apoya en el `Context` de cordis y en los paquetes de cliente publicados (`dsh-client-ui-slots`, `dsh-client-ui-settings`, `dsh-client-ui-tool`, `dsh-client-locale`, `dsh-client-connection`); ya no depende del paquete eliminado `dsh-client-runtime` (el bloque de llamada de herramienta se lee mediante un contrato estructural local), por lo que la superficie de cliente también encaja con hosts `0.1.2-rc.1`.
-0.1.2-rc.1 (adaptado el 2026-09-02): el sobre de sesión conserva su campo ignorable solo para compatibilidad de lectura de logs almacenados - Session.append aún no puede estamparlo, por lo que el comportamiento de la puerta no cambia. Verificado el 2026-09-06 contra el master checkout dsh-v0.1.7-alpha.1 (cadena completa de puertas + smoke de instalación de perfil).
-0.1.6-alpha.2 (adaptado el 2026-09-18): el tercer parámetro de `Session.append` existe solo para tipos de superficie y es un `SurfaceIntent`, nunca un sobre `ignorable`, así que el tipo no-superficie `draw/generated` tampoco se escribe en esta línea — la cuota se cuenta en memoria por sesión y se reinicia al reiniciar la sesión (véase la nota de durabilidad de cuota). Verificado el 2026-09-18 (doble typecheck + suite completa + puertas self-contained/artifacts/readme).
-0.1.7-rc.2 (adaptado el 2026-10-04): el contrato de cliente `tool.call.toolview` dividió su owner en tres etapas (`preparing` / `start` / `result`), y una tarjeta con clave ahora se despacha mientras los argumentos aún llegan en streaming. Por eso la tarjeta de resultado también dibuja su fila en curso para esas etapas previas: una celda keyed ocupada nunca alcanza la fila genérica del host, así que responder a una etapa preparada con nada dejaba la línea en blanco durante toda la ventana de streaming. Nada más cambia: la tarjeta liquidada, la línea de contabilidad y regenerar se comportan igual que antes. Verificado el 2026-09-23 (doble typecheck + suite completa + la nueva puerta host-contract).
+La mitad de navegador se apoya en el `Context` de cordis y en los paquetes de cliente publicados (`dsh-client-ui-slots`, `dsh-client-ui-settings`, `dsh-client-ui-tool`, `dsh-client-locale`, `dsh-client-connection`); el bloque de llamada de herramienta se lee mediante un contrato estructural local.
+
+El suelo de compatibilidad es `0.2.3-alpha.4`: la única versión publicada de `dsh-session-data` / `dsh-session-store` (por tanto, el host instalable más antiguo) y la línea del host cuya API de registros de plugin `appendPluginRecord` usa este build. Las líneas anteriores no son instalables — el registry no tiene el paquete de sesión correspondiente, así que npm rechaza la instalación del perfil en la comprobación de peers.
 
 ## Qué obtienes
 
@@ -124,7 +123,7 @@ modelo                          harness
   │ image_generate {prompt, ...} ──▶ validar ──▶ comprobar cuota ──▶ enrutar
   │                                  openai ──(fallo)──▶ cogview ──▶ imágenes
   │ ◀── JSON canónico + bloques de imagen (referencias de adjunto durables)
-  │                       └── evento de sesión draw/generated (cuota + auditoría)
+  │                       └── registro plugin:dsh-draw/generated (cuota + auditoría)
 ```
 
 ## Inicio rápido
@@ -242,9 +241,9 @@ Ejemplo de sobrescritura en el parche de tu perfil:
 
 ## Permisos y datos
 
-- **Permisos**: el plugin solo hace llamadas HTTPS salientes a los endpoints de motor configurados; el resto es de solo lectura. Las únicas escrituras de la pestaña de ajustes son las llamadas de establecer/eliminar credenciales en el seam oficial `ctx.credentials`.
-- **Datos**: las imágenes generadas se guardan a través del almacén de adjuntos oficial bajo la política de adjuntos del harness. El uso de cuota se pliega desde los eventos de sesión `draw/generated`, más el libro auxiliar en memoria en hosts que no pueden registrar esos eventos — nada más se almacena.
-- **Registro de sesión**: el evento `draw/generated` registra motor, modelo, solicitud estandarizada, totales de bytes e ids de adjunto — los hechos de auditoría, nunca las claves API. El evento solo se añade cuando el host conoce el tipo o admite el sobre `ignorable` (sondeado al montar); en hosts rc.6/rc.7 y en la línea `0.1.2-rc.1` (cuyo append no puede estampar el marcador y falla cerrado en tipos desconocidos al leer) la carga va al libro auxiliar en memoria, de modo que generar imágenes ya no hace que la sesión se niegue a reabrirse.
+- **Permisos**: el plugin hace llamadas HTTPS salientes a los endpoints de motor configurados y a las URLs de descarga de imágenes devueltas por esos motores; el resto es de solo lectura. La credencial del motor solo se adjunta mientras la URL objetivo (y cada salto de redirección) permanece en el origen del motor configurado — una URL de CDN controlada por la respuesta nunca recibe la clave. `http:` en claro solo se acepta para motores loopback. Las únicas escrituras de la pestaña de ajustes son las llamadas de establecer/eliminar credenciales en el seam oficial `ctx.credentials`.
+- **Datos**: las imágenes generadas se guardan a través del almacén de adjuntos oficial bajo la política de adjuntos del harness. El uso de cuota se pliega desde los registros de sesión duraderos `plugin:dsh-draw/generated`, más el libro auxiliar en memoria cuando ni siquiera un registro de plugin se puede añadir — nada más se almacena.
+- **Registro de sesión**: el registro `plugin:dsh-draw/generated` guarda motor, modelo, solicitud estandarizada, totales de bytes e ids de adjunto — los hechos de auditoría, nunca las claves API. En la línea 0.2.3+ es un registro de plugin `ignorable`: los lectores que no lo conocen lo conservan y lo omiten, queda fuera de la superficie visible para el modelo y sobrevive a reinicio y fork. Si el host no puede añadir un registro de plugin, la carga va al libro auxiliar en memoria y el primer commit degradado avisa una vez.
 
 ## Límites de seguridad
 
@@ -258,14 +257,14 @@ Ejemplo de sobrescritura en el parche de tu perfil:
 - **Solo modelos de imagen.** Sin endpoints de vídeo, audio o edición; sin comprensión visual.
 - **Compatibilidad de motores.** Los motores deben hablar la forma `POST /images/generations` de OpenAI (entrega base64 o URL); los extras específicos de cada proveedor quedan fuera.
 - **La conciencia de coste es estructural.** El plugin cuenta llamadas y bytes pero no conoce el precio de los motores — combínalo con `dsh-budget` para la gobernanza de coste.
-- **Durabilidad de cuota en rc.6/rc.7, 0.1.2-rc.1 y 0.1.6-alpha.2.** En hosts cuyo registro de sesión no puede llevar `draw/generated` (lista blanca estática de eventos, sin sobre `ignorable`; `0.1.2-rc.1` no puede estampar el marcador y falla cerrado en tipos de evento desconocidos al leer; en `0.1.6-alpha.2` el tercer parámetro de append existe solo para tipos de superficie, así que un evento no-superficie no puede marcarse), la cuota sigue exacta en la sesión viva desde el libro auxiliar en memoria pero se reinicia al reiniciar; la contabilidad duradera vuelve en hosts con una superficie de eventos para plugins. El primer commit rechazado avisa una vez, así que la degradación deja de ser silenciosa.
+- **Durabilidad de cuota.** En la línea de host soportada `0.2.3-alpha.4+` el registro de generación es un registro de plugin duradero, así que la cuota sobrevive a reinicio y fork. Si el host no puede añadir uno, la cuota sigue exacta en la sesión viva desde el libro auxiliar en memoria pero se reinicia al reiniciar, y el primer commit degradado avisa una vez.
 
 ## Desarrollo
 
 ```sh
-pnpm install        # node ^22.19 || >=24
+pnpm install        # node ^22.19 || >=24.9
 pnpm run typecheck  # tsc: src + tests contra el checkout local del harness
-pnpm run typecheck:ci  # tsc contra las caras publicadas 0.1.7-rc.2 (sin paths)
+pnpm run typecheck:ci  # tsc contra las caras publicadas 0.2.3-alpha.4 (sin paths)
 pnpm test           # vitest: 19 archivos spec (transporte guionado, Context/Session/ToolRuntime reales)
 pnpm run build      # declaraciones tsc + bundles tsdown (lib/)
 pnpm run verify:self-contained  # las especificaciones de dependencias resuelven desde el registry

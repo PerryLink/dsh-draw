@@ -88,15 +88,14 @@ measured 2026-10-05 · from the README's FROZEN maintenance table (npm weekly do
 
 | 方面 | 状态 |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.2.2-rc.4`（声明兼容 `0.1.5-rc.2`） |
-| Node | `^22.19.0 \|\| >=24.0.0` |
+| Harness | DeepSeek Harness `dsh-v0.2.3-alpha.4`（`>=0.2.3-alpha.4 <0.3.0`） |
+| Node | `^22.19.0 \|\| >=24.9.0` |
 | 引擎 | 任意 OpenAI 兼容图像端点；内置 OpenAI Images（`gpt-image-1`）与智谱 CogView（`cogview-3-flash`）预设 |
 | 界面 | Host `image_generate` 工具 + Web 结果卡片 + Plugins 设置页签 |
 
-浏览器半边基于 cordis `Context` 与已发布的客户端包（`dsh-client-ui-slots`、`dsh-client-ui-settings`、`dsh-client-ui-tool`、`dsh-client-locale`、`dsh-client-connection`）；它不再依赖已移除的 `dsh-client-runtime` 包（工具调用块经本地结构契约读取），因此客户端接口面同样对齐 `0.1.2-rc.1` 宿主。
-0.1.2-rc.1（2026-09-02 已适配）：会话信封保留 ignorable 字段但仅用于存量日志读取兼容——Session.append 仍无法盖章，门控行为不变。已于 2026-09-06 对照 dsh-v0.1.7-alpha.1 master 检出核验（完整门禁链 + profile 安装冒烟）。
-0.1.6-alpha.2（2026-09-18 已适配）：`Session.append` 的第三参仅对表面事件类型存在且为 `SurfaceIntent`，绝非 `ignorable` 信封，因此非表面的 `draw/generated` 在该线上仍不落盘——配额按会话内存计数、会话重启归零（与下方「配额持久性」一致）。已于 2026-09-18 核验（双 typecheck 尺子 + 全量测试 + self-contained/artifacts/readme 门）。
-0.1.7-rc.2（2026-09-23 已适配）：客户端 `tool.call.toolview` 契约把 owner 拆成三个阶段（`preparing` / `start` / `result`），且参数仍在流式到达时就会派发带 key 的卡片。因此结果卡片现在也为这些更早的阶段渲染「进行中」行——已占用的 keyed 槽位永远不会落到宿主自带的通用行，所以对准备阶段不作回应会让整行在整个流式窗口内空白。其余行为不变：结算后的卡片、账目行与重新生成与之前完全一致。已于 2026-09-23 核验（双 typecheck 尺子 + 全量测试 + 新增 host-contract 门）。
+浏览器半边基于 cordis `Context` 与已发布的客户端包（`dsh-client-ui-slots`、`dsh-client-ui-settings`、`dsh-client-ui-tool`、`dsh-client-locale`、`dsh-client-connection`）；工具调用块经本地结构契约读取。
+
+兼容下限是 `0.2.3-alpha.4`：这是 `dsh-session-data` / `dsh-session-store` 唯一已发布的版本（也是最早可安装的宿主线），本构建使用的 `appendPluginRecord` 插件记录 API 即来自该宿主线。更早的宿主线装不上——registry 中没有匹配的 session 包，npm 会在 peer 检查阶段拒绝 profile 安装。
 
 ## 你能得到什么
 
@@ -113,7 +112,7 @@ measured 2026-10-05 · from the README's FROZEN maintenance table (npm weekly do
   │ image_generate {prompt, ...} ──▶ 校验 ──▶ 配额检查 ──▶ 路由
   │                                  openai ──(失败)──▶ cogview ──▶ 图片
   │ ◀── 规范 JSON + 图片块（持久附件引用）
-  │                       └── draw/generated 会话事件（配额 + 审计）
+  │                       └── plugin:dsh-draw/generated 记录（配额 + 审计）
 ```
 
 ## 快速开始
@@ -244,9 +243,9 @@ profile patch 中的覆盖示例：
 
 ## 权限与数据
 
-- **权限**：插件仅对配置的引擎端点发起 HTTPS 出站请求；其余界面全部只读。设置页签唯一的写入是对官方 `ctx.credentials` 接缝的凭据设置/移除。
-- **数据**：生成的图片经官方附件存储落盘，受 harness 附件策略约束。配额用量从 `draw/generated` 会话事件折叠；在无法安全落盘该事件的宿主上另加内存兜底账簿 —— 除此之外不存储任何东西。
-- **会话日志**：`draw/generated` 事件记录引擎、模型、标准化请求、字节总量与附件 id —— 审计事实，绝不包含 API 密钥。仅当宿主收录该类型或支持 `ignorable` 信封时才落盘（挂载期探测）；在 rc.6/rc.7 宿主与 `0.1.2-rc.1` 线（append 无法盖章、读取时对未知类型失败关闭）上，载荷改记内存兜底账簿，生成图片不再导致会话重启后无法打开。
+- **权限**：插件对配置的引擎端点及引擎返回的图片下载 URL 发起 HTTPS 出站请求；其余界面全部只读。引擎凭据仅当目标 URL（以及每一跳重定向）仍位于配置的引擎源时才附带——响应控制的 CDN URL 拿不到密钥。明文 `http:` 仅对 loopback 引擎放行。设置页签唯一的写入是对官方 `ctx.credentials` 接缝的凭据设置/移除。
+- **数据**：生成的图片经官方附件存储落盘，受 harness 附件策略约束。配额用量从耐久的 `plugin:dsh-draw/generated` 会话记录折叠；连插件记录都无法追加时另加内存兜底账簿 —— 除此之外不存储任何东西。
+- **会话日志**：`plugin:dsh-draw/generated` 记录引擎、模型、标准化请求、字节总量与附件 id —— 审计事实，绝不包含 API 密钥。在 0.2.3+ 宿主线上它是 `ignorable` 插件记录：不认识它的读者会保留并跳过，不进入模型可见表面，且随重启与 fork 保留。宿主无法追加插件记录时，载荷改记内存兜底账簿，首次降级提交告警一次。
 
 ## 安全边界
 
@@ -260,14 +259,14 @@ profile patch 中的覆盖示例：
 - **仅图像模型。** 无视频、音频或编辑端点；无视觉理解。
 - **引擎兼容性。** 引擎需支持 OpenAI `POST /images/generations` 形状（base64 或 URL 交付）；厂商专属扩展不在范围内。
 - **成本感知是结构性的。** 插件统计调用次数与字节，但不了解引擎定价 —— 与 `dsh-budget` 配合做成本治理。
-- **rc.6/rc.7、0.1.2-rc.1 与 0.1.6-alpha.2 上的配额持久性。** 会话日志无法安全携带 `draw/generated` 的宿主（静态事件白名单、无 `ignorable` 信封；`0.1.2-rc.1` 无法盖章并在读取时对未知事件类型失败关闭；`0.1.6-alpha.2` 上 append 第三参仅对表面类型存在，非表面事件无法盖章）上，配额经内存兜底账簿在活会话内保持精确，但重启后重置；宿主具备插件事件面后恢复持久记账。首次被拒的提交会告警一次，降级不再静默。
+- **配额持久性。** 在受支持的 `0.2.3-alpha.4+` 宿主线上，生成记录是耐久插件记录，配额可跨重启与 fork 保留。宿主无法追加插件记录时，配额经内存兜底账簿在活会话内保持精确，但重启后重置，且首次降级提交会告警一次。
 
 ## 开发
 
 ```sh
-pnpm install        # node ^22.19 || >=24
+pnpm install        # node ^22.19 || >=24.9
 pnpm run typecheck  # tsc：src + tests，对照本地 harness checkout
-pnpm run typecheck:ci  # tsc：对照已发布的 0.1.7-rc.2 类型（无 paths）
+pnpm run typecheck:ci  # tsc：对照已发布的 0.2.3-alpha.4 类型（无 paths）
 pnpm test           # vitest：19 个 spec 文件（scripted 传输、真实 Context/Session/ToolRuntime）
 pnpm run build      # tsc 声明 + tsdown 打包（lib/）
 pnpm run verify:self-contained  # 依赖声明全部来自 registry

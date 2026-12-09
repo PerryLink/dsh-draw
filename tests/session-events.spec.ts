@@ -1,13 +1,15 @@
 /**
- * The `draw/generated` session event: append and fold, plus the version
- * tripwire that keeps `src/version.ts` in lockstep with package.json.
+ * The durable `plugin:dsh-draw/generated` record: append and fold, legacy
+ * `draw/generated` read compatibility, plus the version tripwire that keeps
+ * `src/version.ts` in lockstep with package.json.
  *
  * @module dsh-draw/test/session-events.spec
  */
 
 import { Context } from '@deepseek-ai/cordis'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session-store'
+import { checkSessionLog, SessionId } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import SessionStore, { Session } from '@deepseek-ai/dsh-session-store'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,8 +18,8 @@ import { appendDrawGenerated, drawGeneratedEvents } from '../src/session-events.
 import { PLUGIN_VERSION } from '../src/version.ts'
 import { createTestSession } from './harness.ts'
 
-describe('draw/generated event', () => {
-  it('appends one event and folds it back in order', async () => {
+describe('durable generation record', () => {
+  it('appends one plugin record and folds it back in order', async () => {
     const ctx = new Context()
     await ctx.plugin(SessionStore)
     const session = createTestSession(ctx, SessionId('event-harness'))
@@ -28,7 +30,38 @@ describe('draw/generated event', () => {
     })
     const events = drawGeneratedEvents(session)
     expect(events).toHaveLength(1)
-    expect(events[0]?.data).toMatchObject({ engine: 'openai', bytes: 42, attachmentIds: ['a1'] })
+    expect(events[0]).toMatchObject({ engine: 'openai', bytes: 42, attachmentIds: ['a1'] })
+    expect(session.snapshotEvents().filter(event => (event.type as string) === 'plugin:dsh-draw/generated')).toHaveLength(1)
+  })
+
+  it('still folds a legacy draw/generated event from an older log', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SessionStore)
+    const session = createTestSession(ctx, SessionId('event-legacy'))
+    session.append('draw/generated', {
+      engine: 'openai', model: 'm', source: 'tool', prompt: 'p', size: 'square', quality: 'auto',
+      count: 1, bytes: 7, attachmentIds: ['a0'], elapsedMs: 3,
+    })
+    expect(drawGeneratedEvents(session)).toMatchObject([{ bytes: 7, attachmentIds: ['a0'] }])
+  })
+
+  it('folds the record back from a restored session log', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SessionStore)
+    const session = createTestSession(ctx, SessionId('event-restored'))
+    appendDrawGenerated(session, {
+      engine: 'openai', model: 'm', source: 'regenerate', prompt: 'p', size: 'square', quality: 'auto',
+      count: 1, bytes: 21, attachmentIds: ['a2'], elapsedMs: 5,
+    })
+    const restoredData = new ArraySessionData(checkSessionLog(
+      SessionId('event-restored'),
+      session.header,
+      session.snapshotEvents(),
+      undefined,
+      'snapshot',
+    ))
+    const restored = Session.fromData(restoredData, { mode: 'restore' })
+    expect(drawGeneratedEvents(restored)).toMatchObject([{ bytes: 21, attachmentIds: ['a2'] }])
   })
 })
 

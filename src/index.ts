@@ -3,7 +3,7 @@
  *
  * Host half: resolves config, builds the health-aware engine router and the
  * shared drawer (validation, quota, routing, durable attachment storage, and
- * the `draw/generated` session audit event), registers the `image_generate`
+ * the `plugin:dsh-draw/generated` durable audit record), registers the `image_generate`
  * tool, and mounts the `draw` Typert Remote service the settings panel and
  * result card consume. The browser half lives in `src/client/` and registers
  * the keyed `tool.call.toolview` result card plus the Plugins settings tab.
@@ -47,7 +47,7 @@ export { providerFor, PROVIDERS, type EngineProvider, type EngineVocabulary } fr
 export { translateRequest, normalizeRequest, type StandardImageRequest } from './translate.ts'
 export { quotaState, checkQuotaGenerations, checkQuotaBytes, type QuotaLimits, type QuotaState } from './quota.ts'
 export { sanitizeUrl, sanitizeText, sanitizeError, REDACTED } from './sanitize.ts'
-export { appendDrawGenerated, commitDrawGenerated, drawGeneratedEvents, fallbackDrawGeneratedEvents, type DrawGeneratedEvent } from './session-events.ts'
+export { appendDrawGenerated, commitDrawGenerated, drawGeneratedEvents, fallbackDrawGeneratedEvents, DRAW_PLUGIN_RECORD_TYPE, type DrawGeneratedEvent } from './session-events.ts'
 export { makeEventGate, makeHostEventGate, probeIgnorableAppend, type EventGate, type EventGateDecision } from './event-gate.ts'
 export { PLUGIN_VERSION } from './version.ts'
 export { DRAW_INVOCATIONS, imageToWire, statusToView, probeToWire, type DrawStatusSnapshot } from './wire.ts'
@@ -80,9 +80,8 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   // drawer reads the attachments/sessions services through ctx.get at use time.
   const credentials = () => ctx.get('credentials') as CredentialProvider | undefined
 
-  // The draw/generated event type is declared only by this package: append it
-  // only when the host knows the type or honors the ignorable envelope;
-  // otherwise the accounting payload rides the in-memory fallback ledger.
+  // The drawer commits a durable plugin record first; the gate below is the
+  // legacy fallback for hosts whose session log cannot append plugin records.
   const drawer = new Drawer(resolved, router, {
     engine: {
       transport,

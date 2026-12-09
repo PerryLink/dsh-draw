@@ -243,6 +243,13 @@ const ENGINE_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/u
 const API_KEY_REF_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/u
 
 /**
+ * Hosts allowed to use plain `http:`: a local inference server on this machine.
+ * Everything else must be HTTPS so the bearer token cannot cross the network in
+ * clear text.
+ */
+const LOOPBACK_HOST_PATTERN = /^(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])$/iu
+
+/**
  * Resolve raw config to the runtime policy, re-validating defaults and bounds
  * plus the cross-field facts a per-field schema cannot see (duplicate engine
  * ids, credential-bearing base URLs, an unknown default engine).
@@ -269,8 +276,15 @@ export function resolveConfig(config: Config | undefined): ResolvedConfig {
     } catch {
       throw new Error(`dsh-draw: engine "${id}" baseUrl ${JSON.stringify(baseUrl)} is not a valid URL`)
     }
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-      throw new Error(`dsh-draw: engine "${id}" baseUrl must use http or https`)
+    if (parsed.protocol === 'http:') {
+      // Loopback-only exception: local engines (e.g. Ollama, ComfyUI) commonly
+      // listen on plain HTTP on 127.0.0.1; a non-loopback http endpoint would
+      // put the API key on the wire in clear text.
+      if (!LOOPBACK_HOST_PATTERN.test(parsed.hostname)) {
+        throw new Error(`dsh-draw: engine "${id}" baseUrl must use https — plain http is allowed only for loopback hosts (localhost, 127.0.0.0/8, [::1])`)
+      }
+    } else if (parsed.protocol !== 'https:') {
+      throw new Error(`dsh-draw: engine "${id}" baseUrl must use https — plain http is allowed only for loopback hosts (localhost, 127.0.0.0/8, [::1])`)
     }
     if (parsed.username !== '' || parsed.password !== '') {
       throw new Error(`dsh-draw: engine "${id}" baseUrl must not embed credentials — use the apiKeyRef credential reference instead`)

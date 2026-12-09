@@ -10,7 +10,7 @@
 
 import type { ImageMediaType } from '@deepseek-ai/dsh-attachment'
 import type { ResolvedEngineConfig } from './config.ts'
-import { decodeBase64, fusedSignal, type HttpTransport } from './http.ts'
+import { decodeBase64, fusedSignal, requestWithinOrigin, type HttpTransport } from './http.ts'
 import { sanitizeError } from './sanitize.ts'
 import type { TranslatedImageRequest } from './translate.ts'
 
@@ -150,9 +150,10 @@ export async function callEngine(
 }
 
 /**
- * Download one image URL with the engine's bearer credential. The download is
- * one GET request on the same transport; a non-2xx status is an engine
- * failure, not silent emptiness.
+ * Download one image URL. The engine credential is attached only while the URL
+ * (or a redirect hop) stays on the configured engine origin: response URLs often
+ * point at a third-party CDN, and a response must not be able to exfiltrate the
+ * key. A non-2xx status is an engine failure, not silent emptiness.
  */
 async function downloadImageUrl(
   engine: ResolvedEngineConfig,
@@ -163,9 +164,9 @@ async function downloadImageUrl(
 ): Promise<Uint8Array> {
   const { signal: downloadSignal, dispose } = fusedSignal(signal, DOWNLOAD_TIMEOUT_MS)
   try {
-    const response = await deps.transport.request({
-      method: 'GET',
+    const response = await requestWithinOrigin(deps.transport, {
       url,
+      scopeUrl: engine.baseUrl,
       headers: { authorization: `Bearer ${credential}` },
       signal: downloadSignal,
     })

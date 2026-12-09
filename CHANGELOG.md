@@ -51,6 +51,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.32] - 2026-12-09
+
+### Security
+
+- **Image-download credentials no longer follow response URLs off-origin.** Engine responses may carry an arbitrary `url` (CogView, Replicate and fal all commonly return a third-party CDN URL). The download GET now attaches the bearer/key header only while the target stays on the configured engine origin; redirects are followed hop by hop with the same check, so a same-origin URL that 302s to a CDN drops the credential on the cross-origin hop. The Replicate poll URL advertised in a response is likewise only followed when it is same-origin; otherwise the configured `${baseUrl}/predictions/{id}` is used.
+- **Plain `http:` is rejected for non-loopback engines.** `resolveConfig` now accepts `http:` only for `localhost`, `127.0.0.0/8`, and `[::1]` (local inference servers); everything else must be HTTPS, so the API key cannot cross the network in clear text.
+
+### Fixed
+
+- **Durable audit on 0.2.3.** Completed generations are now written as `plugin:dsh-draw/generated` plugin records through the host's `appendPluginRecord` API: quota survives restart and fork, the record stays outside the model-visible surface, and readers that do not know it retain and skip it. Legacy `draw/generated` events from older logs are still folded for read compatibility; if even a plugin-record append fails, the in-memory fallback ledger keeps the live session exact and the first degraded commit warns once.
+- **Compatibility declarations match what installs.** `engines.dsh`, every `@deepseek-ai/dsh-*` peer range, `dshWorkshop.compatibility.dshVersions`, the README badge/table, all five READMEs, and the Compat workflow pin now say `0.2.3-alpha.4` / `>=0.2.3-alpha.4 <0.3.0` (the only published line with `dsh-session-store` / `dsh-session-data` and the plugin-record API). The README Node range is aligned with `package.json` at `^22.19.0 || >=24.9.0`.
+
 ## [0.2.31] - 2026-12-05
 
 ### Changed
