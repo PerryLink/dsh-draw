@@ -1,24 +1,22 @@
 /**
- * The dsh-draw session event: one durable record per completed generation
- * (tool call or panel regenerate), appended to the owning session log. It is
- * log-only and exists so quota accounting and the durable audit trail are
- * reconstructable from the log alone. The model-visible input and output of
- * the call ride the loop-owned `tool/call` and `tool/result` events; this
- * event carries the accounting facts those events do not.
+ * The dsh-draw generation record: one durable record per completed generation
+ * (tool call or panel regenerate), appended to the owning session log. On the
+ * 0.2.3 host line it is an `ignorable` `plugin:dsh-draw/generated` plugin
+ * record, outside the model-visible surface; older logs are still read through
+ * the legacy `draw/generated` event declaration. It exists so quota accounting
+ * and the durable audit trail are reconstructable from the log alone.
  *
- * The event type is declared only here, so plugin paths append it through
- * {@link commitDrawGenerated}: the adaptive gate (event-gate.ts) appends only
- * when the host knows the type or honors the `ignorable` envelope (pre-0.1.2
- * host lines), and otherwise records the payload in the in-memory fallback
- * ledger (live-session quota keeps working; the durable trail resumes once
- * the host gains a plugin event surface). `0.1.2-alpha.1` removed the
- * envelope and fails closed on unknown event types at read, so the probe
- * reports no support there and every commit degrades to the ledger. On 0.1.2-alpha.3 the envelope field is retained for stored-log read compatibility only - its Session.append still cannot stamp the marker, so the gate behavior is unchanged.
+ * Plugin paths append through {@link commitDrawGenerated}: it tries the
+ * durable plugin record first and falls back to the adaptive legacy gate
+ * (event-gate.ts) plus the in-memory ledger only when the host cannot append a
+ * record. The fallback keeps a live session's quota exact but resets on
+ * restart.
  *
  * @module dsh-draw/session-events
  */
 
 import type { Session } from '@deepseek-ai/dsh-session'
+import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store'
 import type { EventGate } from './event-gate.ts'
 
 declare module '@deepseek-ai/dsh-session/types' {
@@ -29,7 +27,19 @@ declare module '@deepseek-ai/dsh-session/types' {
      */
     'draw/generated': DrawGeneratedEvent
   }
+
+  interface PluginRecordMap {
+    /**
+     * Durable record of one completed generation (the 0.2.3+ plugin-record
+     * surface). Written instead of `draw/generated`; old logs are still read
+     * through the legacy event declaration above.
+     */
+    'plugin:dsh-draw/generated': DrawGeneratedEvent
+  }
 }
+
+/** The stable plugin-record name carrying one completed generation. */
+export const DRAW_PLUGIN_RECORD_TYPE = 'plugin:dsh-draw/generated'
 
 /** Payload of the `draw/generated` session event. */
 export interface DrawGeneratedEvent {
@@ -56,16 +66,15 @@ export interface DrawGeneratedEvent {
 }
 
 /**
- * Append one `draw/generated` event to a session, ungated. Plugin paths use
- * {@link commitDrawGenerated} instead; this raw form remains for tests and
- * hosts that know the type.
+ * Append one durable generation record, ungated. Plugin paths use
+ * {@link commitDrawGenerated} instead; this raw form remains for tests.
  *
  * @param session - owning session.
  * @param event - accounting payload.
- * @returns the logged event.
+ * @returns the committed sequence number.
  */
 export function appendDrawGenerated(session: Session, event: DrawGeneratedEvent) {
-  return session.append('draw/generated', event)
+  return appendPluginRecord(session, DRAW_PLUGIN_RECORD_TYPE, event)
 }
 
 /** The append face with the envelope option; only pre-0.1.2 host lines honor it. */
@@ -91,6 +100,16 @@ const fallbackLedger = new WeakMap<Session, DrawGeneratedEvent[]>()
  * @param warn - log warning sink for append failures.
  */
 export function commitDrawGenerated(session: Session, event: DrawGeneratedEvent, gate: EventGate, warn: (message: string) => void): void {
+  // 0.2.3+ carries a durable plugin record. Try it first: it survives restart
+  // and fork and never enters the model-visible surface. A host that predates
+  // the plugin-record API (or a detached test double) throws here, and the
+  // legacy gate/ledger path below keeps the draw working.
+  try {
+    appendPluginRecord(session, DRAW_PLUGIN_RECORD_TYPE, event)
+    return
+  } catch {
+    // fall through to the legacy event gate
+  }
   const decision = gate('draw/generated')
   if (decision.append) {
     try {
@@ -122,13 +141,15 @@ export function fallbackDrawGeneratedEvents(session: Session): readonly DrawGene
 }
 
 /**
- * Collect the `draw/generated` events of a session in log order. Declaration
- * merging narrows `event.type === 'draw/generated'` to the payload type.
+ * Collect the completed-generation records of a session in log order, from
+ * both the durable `plugin:dsh-draw/generated` records and legacy
+ * `draw/generated` events in older logs. Reader-side payload validation keeps
+ * a corrupt or foreign record from poisoning quota folds.
  *
  * @param session - session whose log is scanned.
- * @returns the accounting events.
+ * @returns the accounting payloads.
  */
-export function drawGeneratedEvents(session: Session): readonly import('@deepseek-ai/dsh-session').SessionEvent<'draw/generated'>[] {
+export function drawGeneratedEvents(session: Session): readonly DrawGeneratedEvent[] {
   // `Session.snapshotEvents()` is deprecated on the 0.1.6 line ("new calls are
   // prohibited"), and this is an existing call. The migration target is the
   // optional `sessionQuery` service (`readSession(sessionId).events`, the
@@ -141,5 +162,31 @@ export function drawGeneratedEvents(session: Session): readonly import('@deepsee
   const snapshot: readonly import('@deepseek-ai/dsh-session').SessionEvent[] = typeof session.snapshotEvents === 'function'
     ? session.snapshotEvents()
     : (session as unknown as { events: readonly import('@deepseek-ai/dsh-session').SessionEvent[] }).events
-  return snapshot.filter(event => event.type === 'draw/generated')
+  const events: DrawGeneratedEvent[] = []
+  for (const event of snapshot) {
+    if (event.type === 'draw/generated') {
+      if (isDrawGeneratedEvent(event.data)) events.push(event.data)
+      continue
+    }
+    const record = pluginRecordOf(event)
+    if (record?.type === DRAW_PLUGIN_RECORD_TYPE && isDrawGeneratedEvent(record.data)) events.push(record.data)
+  }
+  return events
+}
+
+/** Validate one live or restored generation payload before quota folds it. */
+function isDrawGeneratedEvent(data: unknown): data is DrawGeneratedEvent {
+  if (typeof data !== 'object' || data === null) return false
+  const value = data as Record<string, unknown>
+  return typeof value['engine'] === 'string'
+    && typeof value['model'] === 'string'
+    && (value['source'] === 'tool' || value['source'] === 'regenerate')
+    && typeof value['prompt'] === 'string'
+    && (value['size'] === 'square' || value['size'] === 'landscape' || value['size'] === 'portrait' || value['size'] === 'auto')
+    && (value['quality'] === 'low' || value['quality'] === 'medium' || value['quality'] === 'high' || value['quality'] === 'auto')
+    && typeof value['count'] === 'number'
+    && typeof value['bytes'] === 'number'
+    && Array.isArray(value['attachmentIds'])
+    && value['attachmentIds'].every(item => typeof item === 'string')
+    && typeof value['elapsedMs'] === 'number'
 }

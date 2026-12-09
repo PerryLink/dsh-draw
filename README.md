@@ -18,10 +18,10 @@ One tool, many engines — health-aware fallback, durable results, counted usage
 > 🧊 **FROZEN since 2026-10-05** — only real breakages are fixed. The ecosystem has converged on a more widely adopted implementation, recorded below.
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.1%20%3C0.3.0-4B67B4?style=flat-square&labelColor=2B3245)](#compatibility)
+[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.3-alpha.4%20%3C0.3.0-4B67B4?style=flat-square&labelColor=2B3245)](#compatibility)
 [![npm](https://img.shields.io/npm/v/dsh-draw?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-draw)
 [![CI](https://img.shields.io/github/actions/workflow/status/PerryLink/dsh-draw/ci.yml?branch=main&label=CI&style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-draw/actions/workflows/ci.yml)
-[![Node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E=24-339933?style=flat-square&labelColor=2B3245)](#compatibility)
+[![Node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E=24.9-339933?style=flat-square&labelColor=2B3245)](#compatibility)
 
 [![Stars](https://img.shields.io/github/stars/PerryLink/dsh-draw?style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-draw/stargazers)
 [![npm downloads](https://img.shields.io/npm/dm/dsh-draw?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-draw)
@@ -61,10 +61,10 @@ One tool, many engines — health-aware fallback, durable results, counted usage
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-flow-v5-dark.svg">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-flow-v5-light.svg" width="100%" alt="dsh-draw structure: image_generate and draw/regenerate merge into one drawer; normalize and validate, then the generation quota gate before any engine is contacted, then the engine chain as a scoreboard with cooldown health, then the byte quota gate before the attachment store; the commit forks into durable attachment refs and a gated draw/generated session event, and the returns feed the model value, the result card and the Settings tab, with regenerate re-entering the same drawer on the dashed return rail">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-flow-v5-light.svg" width="100%" alt="dsh-draw structure: image_generate and draw/regenerate merge into one drawer; normalize and validate, then the generation quota gate before any engine is contacted, then the engine chain as a scoreboard with cooldown health, then the byte quota gate before the attachment store; the commit forks into durable attachment refs and a durable plugin:dsh-draw/generated record, and the returns feed the model value, the result card and the Settings tab, with regenerate re-entering the same drawer on the dashed return rail">
 </picture>
 
-*Structure: the tool and the card's regenerate converge on one drawer — validate → `checkQuotaGenerations` (before engine spend) → the engine chain with cooldown health → `checkQuotaBytes` (before storage) → durable attachment refs plus a gated `draw/generated` event. The dashed return is regenerate re-entering the same path, so it cannot skip quota, routing, storage or audit. The examples below use the real command surface.*
+*Structure: the tool and the card's regenerate converge on one drawer — validate → `checkQuotaGenerations` (before engine spend) → the engine chain with cooldown health → `checkQuotaBytes` (before storage) → durable attachment refs plus a durable `plugin:dsh-draw/generated` record. The dashed return is regenerate re-entering the same path, so it cannot skip quota, routing, storage or audit. The examples below use the real command surface.*
 
 ## Maintenance status: 🧊 FROZEN
 
@@ -96,15 +96,14 @@ measured 2026-10-05 · from the README's FROZEN maintenance table (npm weekly do
 
 | Surface | Status |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.2.2-rc.4` (compat declared for `0.1.5-rc.2`) |
-| Node | `^22.19.0 \|\| >=24.0.0` |
+| Harness | DeepSeek Harness `dsh-v0.2.3-alpha.4` (`>=0.2.3-alpha.4 <0.3.0`) |
+| Node | `^22.19.0 \|\| >=24.9.0` |
 | Engines | Any OpenAI-compatible images endpoint; presets for OpenAI Images (`gpt-image-1`) and Zhipu CogView (`cogview-3-flash`) |
 | Surfaces | Host `image_generate` tool + web result card + Plugins settings tab |
 
-The browser half rides the cordis `Context` and the published client packages (`dsh-client-ui-slots`, `dsh-client-ui-settings`, `dsh-client-ui-tool`, `dsh-client-locale`, `dsh-client-connection`); it no longer depends on the removed `dsh-client-runtime` package (the tool-call block is read through a local structural contract), so the client surface also lines up with `0.1.2-rc.1` hosts.
-0.1.2-rc.1 (adapted 2026-09-02): the session envelope keeps its ignorable field for stored-log read compatibility only - Session.append still cannot stamp it, so audit-gate behavior is unchanged. Verified 2026-09-06 against the dsh-v0.1.7-alpha.1 master checkout (full gate chain + profile install smoke).
-0.1.6-alpha.2 (adapted 2026-09-18): `Session.append`'s third parameter exists only for surface-eligible event types and is a `SurfaceIntent`, never an `ignorable` envelope, so `draw/generated` (a non-surface type) is still not written on this line — quota is counted in memory per session and resets when the session restarts, exactly as the "Quota durability" note below describes. Verified 2026-09-18 (dual typecheck rulers + the full suite + self-contained/artifacts/readme gates).
-0.1.7-rc.2 (adapted 2026-10-04): the client `tool.call.toolview` contract split its owner into three stages (`preparing` / `start` / `result`), and a keyed card is now dispatched while the arguments are still streaming. The result card therefore also renders the in-flight row for those earlier stages — an occupied keyed slot never reaches the host's own generic row, so answering a prepared stage with nothing blanked the line for the whole streaming window. Nothing else changed: the settled card, the accounting line, and regenerate behave exactly as before. Verified 2026-09-23 (dual typecheck rulers + the full suite + the new host-contract gate).
+The browser half rides the cordis `Context` and the published client packages (`dsh-client-ui-slots`, `dsh-client-ui-settings`, `dsh-client-ui-tool`, `dsh-client-locale`, `dsh-client-connection`); the tool-call block is read through a local structural contract.
+
+The compatibility floor is `0.2.3-alpha.4`: the only published release of `dsh-session-data` / `dsh-session-store` (so the earliest installable host), and the host line whose `appendPluginRecord` plugin-record API this build uses. Earlier host lines are not installable — the registry has no matching session package, so npm rejects the profile install on the peer check.
 
 ## What you get
 
@@ -112,7 +111,7 @@ The browser half rides the cordis `Context` and the published client packages (`
 
 - **Multi-engine routing** — a config-driven chain (OpenAI Images, Zhipu CogView, or any OpenAI-compatible endpoint) walked top-down with **health-aware fallback**: consecutive failures push an engine into cooldown, and the next healthy engine serves the call.
 - **Durable results** — generated images are saved as workspace attachments (content-addressed, under the harness's attachment policy) and returned as canonical file references.
-- **Quota accounting** — per-session caps on generation calls and image bytes, folded from the durable session log and enforced before engine spend and before storage.
+- **Quota accounting** — per-session caps on generation calls and image bytes, folded from the durable `plugin:dsh-draw/generated` session records and enforced before engine spend and before storage.
 - **Credentials as references** — engine API keys are environment-variable names resolved per call through the official `ctx.credentials` seam; literal keys are never stored in configuration and never logged.
 - **Web surfaces** — an in-conversation result card (images, engine, quota, one-click regenerate) and a Plugins settings tab (engine chain, credential status, probes, quota limits).
 
@@ -121,7 +120,7 @@ model                           harness
   │ image_generate {prompt, ...} ──▶ validate ──▶ quota check ──▶ router
   │                                  openai ──(fail)──▶ cogview ──▶ images
   │ ◀── canonical JSON + image blocks (durable attachment refs)
-  │                       └── draw/generated session event (quota + audit)
+  │                       └── plugin:dsh-draw/generated record (quota + audit)
 ```
 
 ## Quick start
@@ -243,9 +242,9 @@ Example override in your profile patch:
 
 ## Permissions & data
 
-- **Permissions**: the plugin makes outbound HTTPS calls to the configured engine endpoints only; every other surface is read-only. The settings tab's only writes are credential set/remove calls on the official `ctx.credentials` seam.
-- **Data**: generated images are saved through the official attachment store under the harness's own attachment policy. Quota usage is folded from the `draw/generated` session events, plus the in-memory fallback ledger on hosts that cannot log those events — nothing else is stored.
-- **Session log**: the `draw/generated` event records engine, model, standardized request, byte totals, and attachment ids — the audit facts, never the API keys. The event is appended only when the host knows the type or honors the `ignorable` envelope (probed at mount); on rc.6/rc.7 hosts and the `0.1.2-rc.1` line (whose `Session.append` cannot stamp the marker and which fails closed on unknown types at read) the payload goes to the in-memory fallback ledger instead, so generating images can no longer make a session refuse to reopen.
+- **Permissions**: the plugin makes outbound HTTPS calls to the configured engine endpoints and to image-download URLs returned by those engines; every other surface is read-only. The engine credential is attached only while the target URL (and every redirect hop) stays on the configured engine origin — a response-controlled CDN URL never receives the key. Plain `http:` is accepted only for loopback engines. The settings tab's only writes are credential set/remove calls on the official `ctx.credentials` seam.
+- **Data**: generated images are saved through the official attachment store under the harness's own attachment policy. Quota usage is folded from the durable `plugin:dsh-draw/generated` session records, plus the in-memory fallback ledger when even a plugin-record append fails — nothing else is stored.
+- **Session log**: the `plugin:dsh-draw/generated` record carries engine, model, standardized request, byte totals, and attachment ids — the audit facts, never the API keys. It is an `ignorable` plugin record on the 0.2.3+ host line: retained and skipped by readers that do not know it, outside the model-visible surface, and carried through restart and fork. If the host cannot append a plugin record, the payload goes to the in-memory fallback ledger instead and the first degraded commit warns once.
 
 ## Security boundaries
 
@@ -259,14 +258,14 @@ Example override in your profile patch:
 - **Image models only.** No video, audio, or edit endpoints; no vision understanding.
 - **Engine compatibility.** Three vocabularies are supported through the provider seam: `openai` (the `POST /images/generations` shape), `replicate` (prediction create + poll), and `fal` (the `fal.run` queue). Provider-specific extras beyond `prompt`/size/count (e.g. seed, scheduler) are out of scope.
 - **Cost awareness is structural.** The plugin counts calls and bytes but does not know engine pricing — pair with `dsh-budget` for cost governance.
-- **Quota durability on rc.6/rc.7, 0.1.2-rc.1 and 0.1.6-alpha.2.** On hosts whose session log cannot carry `draw/generated` (static event whitelist, no `ignorable` envelope; `0.1.2-rc.1` cannot stamp the marker and fails closed on unknown event types at read; on `0.1.6-alpha.2` the append's third parameter is a `SurfaceIntent` for surface types only, so a non-surface event cannot be marked), quota stays exact for the live session from the in-memory fallback ledger but resets on restart; durable accounting resumes on hosts with a plugin event surface. The first refused commit warns once, so a degraded session is visible instead of silent.
+- **Quota durability.** On the supported `0.2.3-alpha.4+` host line the generation record is a durable plugin record, so quota survives restart and fork. If the host cannot append one, quota stays exact for the live session from the in-memory fallback ledger but resets on restart, and the first degraded commit warns once.
 
 ## Development
 
 ```sh
-pnpm install        # node ^22.19 || >=24
+pnpm install        # node ^22.19 || >=24.9
 pnpm run typecheck  # tsc: src + tests against the local harness checkout
-pnpm run typecheck:ci  # tsc against the published 0.1.7-rc.2 faces (no paths)
+pnpm run typecheck:ci  # tsc against the published 0.2.3-alpha.4 faces (no paths)
 pnpm test           # vitest: 19 spec files (scripted transport, real Context/Session/ToolRuntime)
 pnpm run build      # tsc declarations + tsdown bundles (lib/)
 pnpm run verify:self-contained  # dependency specs resolve from the registry

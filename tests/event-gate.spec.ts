@@ -3,9 +3,10 @@
  * types append with the `ignorable` envelope only when the host honors it, and
  * are skipped otherwise — an unknown, unmarked event would make the session
  * refuse to load on restart under the rc.6/rc.7 static whitelist. On the 0.2.3
- * host line the probe still reads false (the store reserves the `ignorable`
- * marker for `plugin:` records), so commits ride the in-memory fallback
- * ledger and quota stays exact for the live session.
+ * host line the legacy probe still reads false (the store reserves the
+ * `ignorable` marker for `plugin:` records), but commits now go to the durable
+ * `plugin:dsh-draw/generated` record; the fallback ledger remains for hosts
+ * that cannot append a plugin record.
  *
  * @module dsh-draw/test/event-gate.spec
  */
@@ -83,18 +84,17 @@ describe('probeIgnorableAppend (0.2.3 host line)', () => {
 })
 
 describe('commitDrawGenerated', () => {
-  it('closed gate: nothing logged, the fallback ledger keeps quota exact', async () => {
+  it('0.2.3 plugin record: the legacy gate stays closed but the audit is durable', async () => {
     const session = await makeSession('gate-closed')
     const gate = makeEventGate(KNOWN_SESSION_EVENT_TYPES, false)
-    commitDrawGenerated(session, eventOf(), gate, () => {
-      throw new Error('no warning expected on a gated skip')
-    })
-    expect(drawGeneratedEvents(session)).toHaveLength(0)
-    expect(fallbackDrawGeneratedEvents(session)).toHaveLength(1)
+    commitDrawGenerated(session, eventOf(), gate, () => {})
+    expect(drawGeneratedEvents(session)).toHaveLength(1)
+    expect(fallbackDrawGeneratedEvents(session)).toHaveLength(0)
+    expect(session.snapshotEvents().filter(event => (event.type as string) === 'plugin:dsh-draw/generated')).toHaveLength(1)
     expect(quotaState(session)).toEqual({ generations: 1, bytes: 128 })
   })
 
-  it('open gate: the event is logged and no fallback entry is kept', async () => {
+  it('open gate: the durable plugin record still wins and no fallback entry is kept', async () => {
     const session = await makeSession('gate-open')
     const gate = makeEventGate(new Set([...KNOWN_SESSION_EVENT_TYPES, 'draw/generated']), false)
     commitDrawGenerated(session, eventOf({ bytes: 64 }), gate, () => {})
@@ -117,12 +117,13 @@ describe('commitDrawGenerated', () => {
     expect(quotaState(throwing)).toEqual({ generations: 1, bytes: 32 })
   })
 
-  it('two gated commits accumulate in the ledger in order', async () => {
+  it('two commits accumulate as ordered durable records', async () => {
     const session = await makeSession('gate-accumulate')
     const gate = makeEventGate(KNOWN_SESSION_EVENT_TYPES, false)
     commitDrawGenerated(session, eventOf({ bytes: 10, prompt: 'first' }), gate, () => {})
     commitDrawGenerated(session, eventOf({ bytes: 20, prompt: 'second' }), gate, () => {})
-    expect(fallbackDrawGeneratedEvents(session).map(event => event.prompt)).toEqual(['first', 'second'])
+    expect(drawGeneratedEvents(session).map(event => event.prompt)).toEqual(['first', 'second'])
+    expect(fallbackDrawGeneratedEvents(session)).toHaveLength(0)
     expect(quotaState(session)).toEqual({ generations: 2, bytes: 30 })
   })
 })

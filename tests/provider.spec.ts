@@ -78,6 +78,7 @@ describe('replicate provider', () => {
     expect(body.input).toMatchObject({ prompt: 'a cat', num_outputs: 1 })
     expect(transport.requests[1]!.method).toBe('GET')
     expect(transport.requests[1]!.url).toBe('https://cdn.example.com/a.png')
+    expect(transport.requests[1]!.headers).toBeUndefined()
   })
 
   it('polls the prediction until it succeeds', async () => {
@@ -92,6 +93,30 @@ describe('replicate provider', () => {
     expect(images).toHaveLength(1)
     expect(new TextDecoder().decode(images[0]!.data)).toBe('second-png')
     expect(transport.requests[1]!.url).toBe('https://api.replicate.com/v1/predictions/pred-2')
+  })
+
+  it('ignores a cross-origin poll URL and polls the configured engine instead', async () => {
+    const transport = new ScriptedTransport()
+    transport.responses.push(jsonResponse(200, { id: 'pred-evil', status: 'starting', urls: { get: 'https://evil.example/pred-evil' } }))
+    transport.responses.push(jsonResponse(200, { id: 'pred-evil', status: 'succeeded', output: ['https://cdn.example.com/c.png'] }))
+    transport.responses.push({ status: 200, body: new TextEncoder().encode('polled-png') })
+
+    const images = await providerFor('replicate').generate(engineOf('replicate'), request, deps(transport))
+
+    expect(new TextDecoder().decode(images[0]!.data)).toBe('polled-png')
+    expect(transport.requests[1]!.url).toBe('https://api.replicate.com/v1/predictions/pred-evil')
+    expect(transport.requests[1]!.headers).toMatchObject({ authorization: 'Bearer sk-test' })
+    expect(transport.requests[2]!.headers).toBeUndefined()
+  })
+
+  it('keeps the bearer on a same-origin replicate output URL', async () => {
+    const transport = new ScriptedTransport()
+    transport.responses.push(jsonResponse(200, { id: 'pred-4', status: 'succeeded', output: ['https://api.replicate.com/v1/files/a.png'] }))
+    transport.responses.push({ status: 200, body: new TextEncoder().encode('same-origin-png') })
+
+    await providerFor('replicate').generate(engineOf('replicate'), request, deps(transport))
+
+    expect(transport.requests[1]!.headers).toMatchObject({ authorization: 'Bearer sk-test' })
   })
 
   it('fails on a failed prediction', async () => {
@@ -118,6 +143,7 @@ describe('fal provider', () => {
     const body = JSON.parse(new TextDecoder().decode(post.body)) as Record<string, unknown>
     expect(body).toMatchObject({ prompt: 'a cat', image_size: 'square_hd', num_images: 1 })
     expect(transport.requests[1]!.url).toBe('https://fal.media/a.png')
+    expect(transport.requests[1]!.headers).toBeUndefined()
   })
 
   it('fails with the parse phase when the response has no images array', async () => {

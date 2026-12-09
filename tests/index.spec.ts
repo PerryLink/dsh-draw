@@ -78,10 +78,9 @@ describe('dsh-draw assembly', () => {
     const result = await service.regenerate(String(harness.session.id), { prompt: 'a dog' })
     expect(result.engine).toBe('openai')
     expect(result.images).toHaveLength(2)
-    // The pinned rc.6 peers cannot carry draw/generated safely (static event
-    // whitelist, no ignorable envelope): the accounting payload rides the
-    // in-memory fallback ledger — the log stays reloadable and quota folds it.
-    expect(harness.session.snapshotEvents().filter(event => event.type === 'draw/generated')).toHaveLength(0)
+    // 0.2.3 carries the accounting payload as a durable plugin record, so the
+    // quota survives restart and the record stays out of the model surface.
+    expect(harness.session.snapshotEvents().filter(event => (event.type as string) === 'plugin:dsh-draw/generated')).toHaveLength(1)
     expect(quotaState(harness.session)).toEqual({ generations: 1, bytes: result.images.reduce((sum, image) => sum + image.bytes, 0) })
   })
 

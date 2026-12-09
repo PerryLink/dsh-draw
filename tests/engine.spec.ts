@@ -85,7 +85,7 @@ describe('callEngine', () => {
       .rejects.toMatchObject({ phase: 'parse', code: 'parse' } as Partial<EngineCallError>)
   })
 
-  it('downloads url-delivered images with the same bearer credential', async () => {
+  it('downloads third-party url-delivered images without the bearer credential', async () => {
     const cogview = config.engines[1]!
     const transport = new ScriptedTransport()
     transport.responses.push(jsonResponse(200, { data: [{ url: 'https://cdn.example/img.png' }] }))
@@ -95,7 +95,30 @@ describe('callEngine', () => {
     const download = transport.requests[1]!
     expect(download.method).toBe('GET')
     expect(download.url).toBe('https://cdn.example/img.png')
-    expect(download.headers).toMatchObject({ authorization: 'Bearer sk-test' })
+    expect(download.headers).toBeUndefined()
+  })
+
+  it('keeps the bearer credential on a same-origin image URL', async () => {
+    const cogview = config.engines[1]!
+    const transport = new ScriptedTransport()
+    transport.responses.push(jsonResponse(200, { data: [{ url: 'https://open.bigmodel.cn/api/paas/v4/files/img.png' }] }))
+    transport.responses.push({ status: 200, body: new TextEncoder().encode('same-origin-bytes') })
+    const images = await callEngine(cogview, translateRequest(cogview, { prompt: 'x', size: 'square', count: 1 }), deps(transport))
+    expect(new TextDecoder().decode(images[0]!.data)).toBe('same-origin-bytes')
+    expect(transport.requests[1]!.headers).toMatchObject({ authorization: 'Bearer sk-test' })
+  })
+
+  it('drops the authorization header on a cross-origin redirect hop', async () => {
+    const cogview = config.engines[1]!
+    const transport = new ScriptedTransport()
+    transport.responses.push(jsonResponse(200, { data: [{ url: 'https://open.bigmodel.cn/api/paas/v4/files/img.png' }] }))
+    transport.responses.push({ status: 302, body: new Uint8Array(), location: 'https://cdn.example/img.png' })
+    transport.responses.push({ status: 200, body: new TextEncoder().encode('redirected-bytes') })
+    const images = await callEngine(cogview, translateRequest(cogview, { prompt: 'x', size: 'square', count: 1 }), deps(transport))
+    expect(new TextDecoder().decode(images[0]!.data)).toBe('redirected-bytes')
+    expect(transport.requests[1]!.headers).toMatchObject({ authorization: 'Bearer sk-test' })
+    expect(transport.requests[2]!.url).toBe('https://cdn.example/img.png')
+    expect(transport.requests[2]!.headers).toBeUndefined()
   })
 
   it('maps a failed URL download to a request failure', async () => {
