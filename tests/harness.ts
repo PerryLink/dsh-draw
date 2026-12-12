@@ -16,6 +16,7 @@ import type { CredentialRef } from '@deepseek-ai/dsh-credentials'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { buildSessionHeader, checkSessionLog, SessionId, type Session } from '@deepseek-ai/dsh-session'
 import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
@@ -160,7 +161,9 @@ export interface Harness {
  */
 export function createTestSession(ctx: Context, id: SessionId): Session {
   const header = buildSessionHeader(id)
-  const data = new ArraySessionData(checkSessionLog(id, header, undefined, undefined, 'snapshot'))
+  const sessionData = ctx.get('sessionData')
+  if (sessionData === undefined) throw new Error('createTestSession requires the sessionData service (mount PersistedSessionDataService first)')
+  const data = new ArraySessionData(checkSessionLog(id, header, undefined, undefined, 'snapshot'), sessionData)
   const session = ctx.sessions.prepare(data, { mode: 'create' })
   ctx.effect(function* () {
     yield ctx.sessions.enter(session)
@@ -178,6 +181,7 @@ export function createTestSession(ctx: Context, id: SessionId): Session {
 export async function mountHarness(options: HarnessOptions = {}): Promise<Harness> {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
+  await ctx.plugin(PersistedSessionDataService)
   const session = createTestSession(ctx, SessionId('dsh-draw-harness'))
   session.append('turn/start', { turn: 1 })
   ctx.provide('systemPrompt', { tools: () => () => undefined, section: () => () => undefined } as never)

@@ -8,6 +8,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import { describe, expect, it } from 'vitest'
 import { appendDrawGenerated } from '../src/session-events.ts'
 import { checkQuotaBytes, checkQuotaGenerations, quotaState } from '../src/quota.ts'
@@ -16,6 +17,7 @@ import { createTestSession } from './harness.ts'
 async function makeSession(): Promise<import('@deepseek-ai/dsh-session').Session> {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
+  await ctx.plugin(PersistedSessionDataService)
   const session = createTestSession(ctx, SessionId('quota-harness'))
   session.append('turn/start', { turn: 1 })
   return session

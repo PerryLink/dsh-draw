@@ -94,7 +94,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     },
     attachments: () => ctx.get('attachments') as AttachmentStore | undefined,
     sessions: () => ctx.get('sessions') as SessionStore | undefined,
-  }, { gate: makeHostEventGate((message) => logger.warn(message)), warn: (message) => logger.warn(message) })
+  }, { gate: makeHostEventGate((message) => logger.warn(message), ctx.get('sessionData')), warn: (message) => logger.warn(message) })
 
   // Service Provider — ctx.tools.register mounts the image_generate tool and
   // the `draw` Remote service; every registration is an effect on this fiber.

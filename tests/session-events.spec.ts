@@ -9,6 +9,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { checkSessionLog, SessionId } from '@deepseek-ai/dsh-session'
 import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionStore, { Session } from '@deepseek-ai/dsh-session-store'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -22,6 +23,7 @@ describe('durable generation record', () => {
   it('appends one plugin record and folds it back in order', async () => {
     const ctx = new Context()
     await ctx.plugin(SessionStore)
+    await ctx.plugin(PersistedSessionDataService)
     const session = createTestSession(ctx, SessionId('event-harness'))
     session.append('turn/start', { turn: 1 })
     appendDrawGenerated(session, {
@@ -37,6 +39,7 @@ describe('durable generation record', () => {
   it('still folds a legacy draw/generated event from an older log', async () => {
     const ctx = new Context()
     await ctx.plugin(SessionStore)
+    await ctx.plugin(PersistedSessionDataService)
     const session = createTestSession(ctx, SessionId('event-legacy'))
     session.append('draw/generated', {
       engine: 'openai', model: 'm', source: 'tool', prompt: 'p', size: 'square', quality: 'auto',
@@ -48,6 +51,7 @@ describe('durable generation record', () => {
   it('folds the record back from a restored session log', async () => {
     const ctx = new Context()
     await ctx.plugin(SessionStore)
+    await ctx.plugin(PersistedSessionDataService)
     const session = createTestSession(ctx, SessionId('event-restored'))
     appendDrawGenerated(session, {
       engine: 'openai', model: 'm', source: 'regenerate', prompt: 'p', size: 'square', quality: 'auto',
@@ -59,7 +63,7 @@ describe('durable generation record', () => {
       session.snapshotEvents(),
       undefined,
       'snapshot',
-    ))
+    ), ctx.sessionData)
     const restored = Session.fromData(restoredData, { mode: 'restore' })
     expect(drawGeneratedEvents(restored)).toMatchObject([{ bytes: 21, attachmentIds: ['a2'] }])
   })

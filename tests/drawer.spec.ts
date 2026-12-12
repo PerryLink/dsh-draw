@@ -9,6 +9,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { SessionId, type Session } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import { describe, expect, it } from 'vitest'
 import { resolveConfig } from '../src/config.ts'
 import { Drawer } from '../src/drawer.ts'
@@ -40,6 +41,7 @@ function okImages(count = 1): HttpResponse {
 async function assemble(options: { session?: boolean; attachments?: boolean } = {}) {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
+  await ctx.plugin(PersistedSessionDataService)
   let session: Session | undefined
   if (options.session !== false) {
     session = createTestSession(ctx, SessionId('drawer-harness'))

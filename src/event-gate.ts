@@ -15,7 +15,7 @@
  */
 
 import { checkSessionLog, KNOWN_SESSION_EVENT_TYPES, SessionId } from '@deepseek-ai/dsh-session'
-import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
+import { ArraySessionData, type SessionDataService } from '@deepseek-ai/dsh-session-data'
 import { Session } from '@deepseek-ai/dsh-session-store'
 
 /** One gate decision: whether to append, and whether to mark ignorable. */
@@ -60,12 +60,15 @@ type EnvelopeAppend = (type: string, data: unknown, opts: { ignorable: boolean }
  * records, so it also probes false. Every failure is contained as
  * "unsupported".
  *
+ * @param sessionData - the host's sessionData service the detached data binds;
+ * omitted means "cannot probe" and reports unsupported (fail closed).
  * @returns whether the envelope is honored.
  */
-export function probeIgnorableAppend(): boolean {
+export function probeIgnorableAppend(sessionData?: SessionDataService): boolean {
   try {
+    if (sessionData === undefined) return false
     const id = SessionId('dsh-draw-probe')
-    const data = new ArraySessionData(checkSessionLog(id, undefined, undefined, undefined, 'snapshot'))
+    const data = new ArraySessionData(checkSessionLog(id, undefined, undefined, undefined, 'snapshot'), sessionData)
     const session = Session.fromData(data, { mode: 'create' })
     const event = (session.append as unknown as EnvelopeAppend)('draw/generated', {
       engine: 'probe',
@@ -107,10 +110,14 @@ export interface HostEventGate extends EventGate {
  * log on every commit.
  *
  * @param warn - sink for the one-time degradation warning.
+ * @param sessionData - the host's sessionData service forwarded to the detached probe.
  * @returns the gate carrying its probe result.
  */
-export function makeHostEventGate(warn: (message: string) => void = () => {}): HostEventGate {
-  const ignorableAppend = probeIgnorableAppend()
+export function makeHostEventGate(
+  warn: (message: string) => void = () => {},
+  sessionData?: SessionDataService,
+): HostEventGate {
+  const ignorableAppend = probeIgnorableAppend(sessionData)
   const gate = makeEventGate(KNOWN_SESSION_EVENT_TYPES, ignorableAppend)
   let warned = false
   const hostGate = ((type: string): EventGateDecision => {

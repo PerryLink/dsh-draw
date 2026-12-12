@@ -14,6 +14,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { KNOWN_SESSION_EVENT_TYPES, SessionId } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import { describe, expect, it } from 'vitest'
 import { makeEventGate, makeHostEventGate, probeIgnorableAppend } from '../src/event-gate.ts'
 import { quotaState } from '../src/quota.ts'
@@ -35,6 +36,7 @@ function eventOf(over: Partial<DrawGeneratedEvent> = {}): DrawGeneratedEvent {
 async function makeSession(id: string): Promise<import('@deepseek-ai/dsh-session').Session> {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
+  await ctx.plugin(PersistedSessionDataService)
   return createTestSession(ctx, SessionId(id))
 }
 

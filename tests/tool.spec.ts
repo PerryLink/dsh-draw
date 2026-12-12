@@ -10,6 +10,7 @@ import { Context } from '@deepseek-ai/cordis'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import { projectToolSchema, type ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import { describe, expect, it } from 'vitest'
 import { resolveConfig } from '../src/config.ts'
@@ -99,6 +100,7 @@ describe('imageGenerateTool construction', () => {
     const router = new EngineRouter(config, { failureThreshold: 2, cooldownMs: 60_000 })
     const ctx = new Context()
     await ctx.plugin(SessionStore)
+    await ctx.plugin(PersistedSessionDataService)
     const session = createTestSession(ctx, SessionId('standalone'))
     session.append('turn/start', { turn: 1 })
     await ctx.plugin(FakeAttachmentStore as unknown as import('@deepseek-ai/cordis').Plugin, {})
