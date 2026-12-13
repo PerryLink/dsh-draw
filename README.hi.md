@@ -99,7 +99,7 @@ measured 2026-10-05 · from the README's FROZEN maintenance table (npm weekly do
 
 | सतह | स्थिति |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.2.3-alpha.4` (`>=0.2.3-alpha.4 <0.3.0`) |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1` (2026-12-12 को सत्यापित; `>=0.2.3-alpha.4 <0.3.0-0 \|\| >=0.3.0-0 <0.4.0-0`) |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | इंजन | कोई भी OpenAI-संगत images एंडपॉइंट; OpenAI Images (`gpt-image-1`) और Zhipu CogView (`cogview-3-flash`) प्रीसेट |
 | सतहें | Host `image_generate` टूल + वेब परिणाम कार्ड + Plugins सेटिंग टैब |

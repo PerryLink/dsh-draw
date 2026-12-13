@@ -96,7 +96,7 @@ measured 2026-10-05 · from the README's FROZEN maintenance table (npm weekly do
 
 | Surface | Status |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.2.3-alpha.4` (`>=0.2.3-alpha.4 <0.3.0`) |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1` (verified 2026-12-12; `>=0.2.3-alpha.4 <0.3.0-0 \|\| >=0.3.0-0 <0.4.0-0`) |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | Engines | Any OpenAI-compatible images endpoint; presets for OpenAI Images (`gpt-image-1`) and Zhipu CogView (`cogview-3-flash`) |
 | Surfaces | Host `image_generate` tool + web result card + Plugins settings tab |
@@ -397,5 +397,9 @@ This project is part of the DeepSeek Harness plugin family from [PerryLink](http
 ## License
 
 [Apache License 2.0](LICENSE) © 2026 dsh-draw contributors
+
+### Install from the DSH Desktop market
+
+All PerryLink plugins can be browsed in DSH Desktop's built-in market: **Market → Sources → add source → paste** `https://perrylink-dsh-catalog.perrylink.workers.dev/catalog-source.json` **→ select it**. Installation still goes through the market's npm identity verification and your confirmation.
 
 <p align="center"><sub>工具链：<a href="https://github.com/PerryLink/dsh-plugin-guide">dsh-plugin-guide</a> · <a href="https://github.com/PerryLink/dsh-standards">dsh-standards</a> · <a href="https://github.com/PerryLink/dsh-plugin-start">dsh-plugin-start</a></sub></p>
