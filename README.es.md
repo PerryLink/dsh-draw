@@ -264,7 +264,7 @@ Ejemplo de sobrescritura en el parche de tu perfil:
 ```sh
 pnpm install        # node ^22.19 || >=24.9
 pnpm run typecheck  # tsc: src + tests contra el checkout local del harness
-pnpm run typecheck:ci  # tsc contra las caras publicadas 0.2.3-alpha.4 (sin paths)
+pnpm run typecheck:ci  # tsc contra las caras publicadas 0.3.0-rc.1 (sin paths)
 pnpm test           # vitest: 19 archivos spec (transporte guionado, Context/Session/ToolRuntime reales)
 pnpm run build      # declaraciones tsc + bundles tsdown (lib/)
 pnpm run verify:self-contained  # las especificaciones de dependencias resuelven desde el registry

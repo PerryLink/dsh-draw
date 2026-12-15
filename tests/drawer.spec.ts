@@ -122,6 +122,25 @@ describe('Drawer.generate', () => {
     if (!outcome.ok) expect(outcome.reason).toBe('attachments-unavailable')
   })
 
+  it('serializes concurrent generations so the per-session quota cannot be raced', async () => {
+    const { transport, session, attachments } = await assemble({ attachments: true })
+    const tight = resolveConfig({ maxGenerationsPerSession: 1 })
+    const router = new EngineRouter(tight, { failureThreshold: 2, cooldownMs: 60_000 })
+    const tightDrawer = new Drawer(tight, router, {
+      engine: { transport, resolveCredential: async () => 'k' },
+      attachments: () => attachments,
+      sessions: () => ({} as never),
+    }, testEventSink)
+    transport.responses.push(okImages(1), okImages(1))
+    const [first, second] = await Promise.all([
+      tightDrawer.generate({ prompt: 'a cat' }, { session, source: 'tool' }),
+      tightDrawer.generate({ prompt: 'a dog' }, { session, source: 'tool' }),
+    ])
+    expect([first, second].filter(outcome => outcome.ok)).toHaveLength(1)
+    const denied = [first, second].find(outcome => !outcome.ok)
+    expect(denied).toMatchObject({ reason: 'quota-generations' })
+  })
+
   it('denies the byte quota before saving anything', async () => {
     const { transport, session, attachments } = await assemble({ attachments: true })
     const tight = resolveConfig({ maxBytesPerSession: 1024 * 1024 })

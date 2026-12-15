@@ -115,6 +115,9 @@ export interface DrawerEventSink {
  * The shared generation path.
  */
 export class Drawer {
+  /** Tail of the per-session generation queue (serializes quota checks and commits). */
+  private readonly sessionLocks = new Map<Session, Promise<void>>()
+
   /**
    * @param config - resolved plugin configuration.
    * @param router - the engine router.
@@ -128,6 +131,24 @@ export class Drawer {
     private readonly events: DrawerEventSink,
   ) {}
 
+  /** Run one generation under a per-session queue so concurrent calls cannot race the quota checks. */
+  private async withSessionLock<T>(session: Session, run: () => Promise<T>): Promise<T> {
+    const previous = this.sessionLocks.get(session) ?? Promise.resolve()
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    const tail = previous.then(() => gate)
+    this.sessionLocks.set(session, tail)
+    await previous
+    try {
+      return await run()
+    } finally {
+      release()
+      void tail.then(() => {
+        if (this.sessionLocks.get(session) === tail) this.sessionLocks.delete(session)
+      })
+    }
+  }
+
   /**
    * Run one generation end to end: normalize and validate, check quota,
    * route through the engine chain, commit images to the attachment store,
@@ -138,6 +159,13 @@ export class Drawer {
    * @returns the outcome.
    */
   async generate(args: unknown, options: DrawOptions): Promise<DrawOutcome> {
+    const session = options.session
+    if (session === undefined) return await this.generateUnlocked(args, options)
+    return await this.withSessionLock(session, () => this.generateUnlocked(args, options))
+  }
+
+  /** The generation body; callers go through {@link generate} for the per-session queue. */
+  private async generateUnlocked(args: unknown, options: DrawOptions): Promise<DrawOutcome> {
     const request = normalizeRequest(args, this.config.maxImagesPerCall)
     if (request.prompt.trim().length === 0) {
       return { ok: false, reason: 'invalid-prompt', message: 'image_generate: prompt must be a non-empty string' }

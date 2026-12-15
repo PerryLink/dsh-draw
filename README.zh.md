@@ -266,7 +266,7 @@ profile patch 中的覆盖示例：
 ```sh
 pnpm install        # node ^22.19 || >=24.9
 pnpm run typecheck  # tsc：src + tests，对照本地 harness checkout
-pnpm run typecheck:ci  # tsc：对照已发布的 0.2.3-alpha.4 类型（无 paths）
+pnpm run typecheck:ci  # tsc：对照已发布的 0.3.0-rc.1 类型（无 paths）
 pnpm test           # vitest：19 个 spec 文件（scripted 传输、真实 Context/Session/ToolRuntime）
 pnpm run build      # tsc 声明 + tsdown 打包（lib/）
 pnpm run verify:self-contained  # 依赖声明全部来自 registry
