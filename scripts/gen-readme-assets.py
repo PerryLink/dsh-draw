@@ -20,6 +20,7 @@ gated `draw/generated` event), so neither figure is a generic box chain:
 Every label is a file, config key, reason code or measured constant from
 `src/`, `cordis.patch.yml` or the README — nothing here is invented.
 """
+import json
 import math
 import os
 
@@ -27,6 +28,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'docs', 'assets')
+with open(os.path.join(ROOT, 'package.json'), encoding='utf-8') as _fh:
+    PACKAGE_VERSION = json.load(_fh)['version']
 
 FONT_CJK = r'C:\Windows\Fonts\msyh.ttc'
 FONT_CJK_BOLD = r'C:\Windows\Fonts\msyhbd.ttc'
@@ -279,7 +282,7 @@ HERO = {
         value=['一个工具，多台引擎。', '健康感知回退，结果落地为附件'],
         sub='六个标准参数，按引擎翻译。',
         meta='image_generate · draw/status · 设置 → 图像生成',
-        foot='Apache-2.0 · PerryLink DSH 插件家族 · v0.2.28',
+        foot=f'Apache-2.0 · PerryLink DSH 插件家族 · v{PACKAGE_VERSION}',
         panel='本次会话 · 生成结果',
         fallback='fallbackUsed: true',
         chain=[('openai', 'HTTP 429'), ('cogview', '已服务'),
@@ -295,7 +298,7 @@ HERO = {
         value=['One tool, many engines.', 'Health-aware fallback, durable results'],
         sub='Six standard parameters, translated per engine.',
         meta='image_generate · draw/status · Settings → Image generation',
-        foot='Apache-2.0 · PerryLink DSH plugin family · v0.2.28',
+        foot=f'Apache-2.0 · PerryLink DSH plugin family · v{PACKAGE_VERSION}',
         panel='GENERATED THIS SESSION',
         fallback='fallbackUsed: true',
         chain=[('openai', 'http 429'), ('cogview', 'served'),
