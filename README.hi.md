@@ -14,7 +14,7 @@
 
 *एक टूल, कई इंजन — स्वास्थ्य-सजग फ़ॉलबैक, टिकाऊ परिणाम, गिना हुआ उपयोग।*
 
-अंतिम सत्यापन: DeepSeek Harness `dsh-v0.3.0-rc.1` (2026-12-12).
+अंतिम सत्यापन: DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18).
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Gitee](https://img.shields.io/badge/Gitee-mirror-c71d23?logo=gitee)](https://gitee.com/perrylink/dsh-draw)
@@ -99,7 +99,7 @@ measured 2026-10-05 · from the README's FROZEN maintenance table (npm weekly do
 
 | सतह | स्थिति |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1` (2026-12-12 को सत्यापित; `>=0.2.3-alpha.4 <0.3.0-0 \|\| >=0.3.0-0 <0.4.0-0`) |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18 को सत्यापित; `>=0.2.3-alpha.4 <0.3.0-0 \|\| >=0.3.0-0 <0.4.0-0`) |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | इंजन | कोई भी OpenAI-संगत images एंडपॉइंट; OpenAI Images (`gpt-image-1`) और Zhipu CogView (`cogview-3-flash`) प्रीसेट |
 | सतहें | Host `image_generate` टूल + वेब परिणाम कार्ड + Plugins सेटिंग टैब |
@@ -264,7 +264,7 @@ Error: image_generate: prompt must be a non-empty string
 ```sh
 pnpm install        # node ^22.19 || >=24.9
 pnpm run typecheck  # tsc: src + tests स्थानीय हार्नेस चेकआउट के विरुद्ध
-pnpm run typecheck:ci  # tsc प्रकाशित 0.3.0-rc.1 फ़ेस के विरुद्ध (बिना paths)
+pnpm run typecheck:ci  # tsc प्रकाशित 0.3.0-rc.4 फ़ेस के विरुद्ध (बिना paths)
 pnpm test           # vitest: 19 spec फ़ाइलें (स्क्रिप्टेड ट्रांसपोर्ट, वास्तविक Context/Session/ToolRuntime)
 pnpm run build      # tsc घोषणाएँ + tsdown बंडल (lib/)
 pnpm run verify:self-contained  # निर्भरता स्पेक registry से हल होती हैं

@@ -11,7 +11,7 @@
 
 One tool, many engines — health-aware fallback, durable results, counted usage.
 
-最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.1`（2026-12-12）。
+最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18）。
 
 [简体中文](README.zh.md) · [Español](README.es.md) · [Português](README.pt.md) · [हिन्दी](README.hi.md)
 
@@ -96,7 +96,7 @@ measured 2026-10-05 · from the README's FROZEN maintenance table (npm weekly do
 
 | Surface | Status |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1` (verified 2026-12-12; `>=0.2.3-alpha.4 <0.3.0-0 \|\| >=0.3.0-0 <0.4.0-0`) |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4` (verified 2026-12-18; `>=0.2.3-alpha.4 <0.3.0-0 \|\| >=0.3.0-0 <0.4.0-0`) |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | Engines | Any OpenAI-compatible images endpoint; presets for OpenAI Images (`gpt-image-1`) and Zhipu CogView (`cogview-3-flash`) |
 | Surfaces | Host `image_generate` tool + web result card + Plugins settings tab |
@@ -265,7 +265,7 @@ Example override in your profile patch:
 ```sh
 pnpm install        # node ^22.19 || >=24.9
 pnpm run typecheck  # tsc: src + tests against the local harness checkout
-pnpm run typecheck:ci  # tsc against the published 0.3.0-rc.1 faces (no paths)
+pnpm run typecheck:ci  # tsc against the published 0.3.0-rc.4 faces (no paths)
 pnpm test           # vitest: 19 spec files (scripted transport, real Context/Session/ToolRuntime)
 pnpm run build      # tsc declarations + tsdown bundles (lib/)
 pnpm run verify:self-contained  # dependency specs resolve from the registry

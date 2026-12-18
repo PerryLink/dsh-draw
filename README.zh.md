@@ -14,7 +14,7 @@
 
 *一个工具、多个引擎 —— 健康感知回退、结果持久、用量记账。*
 
-最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.1`（2026-12-12）。
+最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18）。
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Gitee](https://img.shields.io/badge/Gitee-mirror-c71d23?logo=gitee)](https://gitee.com/perrylink/dsh-draw)
@@ -88,7 +88,7 @@ measured 2026-10-05 · from the README's FROZEN maintenance table (npm weekly do
 
 | 方面 | 状态 |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1`（2026-12-12 核验；`>=0.2.3-alpha.4 <0.3.0-0 \|\| >=0.3.0-0 <0.4.0-0`） |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18 核验；`>=0.2.3-alpha.4 <0.3.0-0 \|\| >=0.3.0-0 <0.4.0-0`） |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | 引擎 | 任意 OpenAI 兼容图像端点；内置 OpenAI Images（`gpt-image-1`）与智谱 CogView（`cogview-3-flash`）预设 |
 | 界面 | Host `image_generate` 工具 + Web 结果卡片 + Plugins 设置页签 |
@@ -266,7 +266,7 @@ profile patch 中的覆盖示例：
 ```sh
 pnpm install        # node ^22.19 || >=24.9
 pnpm run typecheck  # tsc：src + tests，对照本地 harness checkout
-pnpm run typecheck:ci  # tsc：对照已发布的 0.3.0-rc.1 类型（无 paths）
+pnpm run typecheck:ci  # tsc：对照已发布的 0.3.0-rc.4 类型（无 paths）
 pnpm test           # vitest：19 个 spec 文件（scripted 传输、真实 Context/Session/ToolRuntime）
 pnpm run build      # tsc 声明 + tsdown 打包（lib/）
 pnpm run verify:self-contained  # 依赖声明全部来自 registry
