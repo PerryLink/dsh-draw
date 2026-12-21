@@ -1,3 +1,5 @@
+> **状态：归档计划（Archive / 已冻结）** — 静态出图路由已冻结，复杂图表与技术绘图请迁移至 Wave 2 @perrylink/dsh-diagram-forge。
+
 <div align="center">
 
 <picture>
