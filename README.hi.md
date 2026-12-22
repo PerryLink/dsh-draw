@@ -42,6 +42,10 @@ dsh plugin --profile <name> add dsh-draw
 
 <!-- star-cta -->
 
+<!-- automd:npm-downloads -->
+> npm कुल डाउनलोड: **22,306** (2026-08-17 से 2026-12-21, [आधिकारिक API](https://api.npmjs.org/downloads/point/2026-08-17:2026-12-21/dsh-draw); npm आधिकारिक गणना, CI/मिरर/बॉट सहित)
+<!-- /automd:npm-downloads -->
+
 ## इंस्टॉल और अनइंस्टॉल
 
 ![dsh-draw का असली टर्मिनल रन](https://raw.githubusercontent.com/PerryLink/dsh-draw/main/docs/assets/dsh-draw-demo.gif)

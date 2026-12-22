@@ -42,6 +42,10 @@ dsh plugin --profile <name> add dsh-draw
 
 <!-- star-cta -->
 
+<!-- automd:npm-downloads -->
+> npm 累计下载量：**22,306**（2026-08-17 至 2026-12-21，[官方 API 核验](https://api.npmjs.org/downloads/point/2026-08-17:2026-12-21/dsh-draw)；npm 官方口径，含 CI/镜像/爬虫）
+<!-- /automd:npm-downloads -->
+
 ## What is dsh-draw?
 
 DeepSeek Harness 的统一静态图像生成路由。

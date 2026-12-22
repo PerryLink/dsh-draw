@@ -1,4 +1,4 @@
-> **状态：归档计划（Archive / 已冻结）** — 静态出图路由已冻结，复杂图表与技术绘图请迁移至 Wave 2 @perrylink/dsh-diagram-forge。
+> **状态：归档计划（Archive / 已冻结）** — 静态出图路由已冻结，复杂图表与技术绘图请迁移至 Wave 2 `dsh-chartforge`。
 
 <div align="center">
 
@@ -39,6 +39,10 @@ dsh plugin --profile <name> add dsh-draw
 </div>
 
 <sub>Community plugin, not affiliated with DeepSeek. Canonical repository: <https://github.com/PerryLink/dsh-draw> (Gitee is a mirror).</sub>
+
+<!-- automd:npm-downloads -->
+> npm 累计下载量：**22,306**（2026-08-17 至 2026-12-21，[官方 API 核验](https://api.npmjs.org/downloads/point/2026-08-17:2026-12-21/dsh-draw)；npm 官方口径，含 CI/镜像/爬虫）
+<!-- /automd:npm-downloads -->
 
 ## Install & uninstall
 
