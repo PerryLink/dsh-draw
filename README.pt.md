@@ -14,7 +14,7 @@
 
 *Uma ferramenta, muitos motores — fallback ciente da saúde, resultados duráveis, uso contabilizado.*
 
-Última verificação: DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18).
+Última verificação: DeepSeek Harness `dsh-v0.4.0-alpha.1` (2026-12-24).
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Gitee](https://img.shields.io/badge/Gitee-mirror-c71d23?logo=gitee)](https://gitee.com/perrylink/dsh-draw)
@@ -103,7 +103,7 @@ measured 2026-10-05 · from the README's FROZEN maintenance table (npm weekly do
 
 | Superfície | Status |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4` (verificado em 2026-12-18; `>=0.2.3-alpha.4 <0.3.0-0 \|\| >=0.3.0-0 <0.4.0-0`) |
+| Harness | DeepSeek Harness `dsh-v0.4.0-alpha.1` (verificado em 2026-12-18; `>=0.4.0-alpha.1 <0.5.0-0 \|\| >=0.4.0-alpha.1 <0.5.0-0`) |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | Motores | Qualquer endpoint de imagens compatível com OpenAI; presets para OpenAI Images (`gpt-image-1`) e Zhipu CogView (`cogview-3-flash`) |
 | Superfícies | Ferramenta host `image_generate` + cartão de resultado web + aba de ajustes de Plugins |
@@ -268,7 +268,7 @@ Exemplo de sobrescrita no patch do seu perfil:
 ```sh
 pnpm install        # node ^22.19 || >=24.9
 pnpm run typecheck  # tsc: src + tests contra o checkout local do harness
-pnpm run typecheck:ci  # tsc contra as faces publicadas 0.3.0-rc.4 (sem paths)
+pnpm run typecheck:ci  # tsc contra as faces publicadas 0.4.0-alpha.1 (sem paths)
 pnpm test           # vitest: 19 arquivos spec (transporte roteirizado, Context/Session/ToolRuntime reais)
 pnpm run build      # declarações tsc + bundles tsdown (lib/)
 pnpm run verify:self-contained  # as especificações de dependências resolvem pelo registry
