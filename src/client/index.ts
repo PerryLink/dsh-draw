@@ -69,11 +69,11 @@ export async function apply(ctx: ClientContext): Promise<void> {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-draw: dictionaries')
   ctx.effect(() => installDrawStyles(), 'dsh-draw: stylesheet')
 
-  // $mount registers the 'remote.draw' namespace service and owns its
+  // $mount registers the 'remote:draw' namespace service and owns its
   // removal for this fiber's lifetime.
   await ctx.remote.$mount(DRAW_REMOTE)
 
-  ctx.inject(['remote.draw'], (scope) => {
+  ctx.inject(['remote:draw'], (scope) => {
     const t = scope.locale.bind(NS)
     const slots = scope.get('slots') as SlotsFace
     const unwrap = <T>(result: RemoteResult<T>, method: string): T => {
