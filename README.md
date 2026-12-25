@@ -102,7 +102,7 @@ measured 2026-10-05 · from the README's FROZEN maintenance table (npm weekly do
 
 | Surface | Status |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4` (verified 2026-12-18; `>=0.2.3-alpha.4 <0.3.0-0 \|\| >=0.3.0-0 <0.4.0-0`) |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4` (verified 2026-12-18; `>=0.2.3-alpha.4 <0.3.0-0 \|\| >=0.3.0-0 <0.5.0-0`) |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | Engines | Any OpenAI-compatible images endpoint; presets for OpenAI Images (`gpt-image-1`) and Zhipu CogView (`cogview-3-flash`) |
 | Surfaces | Host `image_generate` tool + web result card + Plugins settings tab |

@@ -92,7 +92,7 @@ measured 2026-10-05 · from the README's FROZEN maintenance table (npm weekly do
 
 | 方面 | 状态 |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18 核验；`>=0.2.3-alpha.4 <0.3.0-0 \|\| >=0.3.0-0 <0.4.0-0`） |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18 核验；`>=0.2.3-alpha.4 <0.3.0-0 \|\| >=0.3.0-0 <0.5.0-0`） |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | 引擎 | 任意 OpenAI 兼容图像端点；内置 OpenAI Images（`gpt-image-1`）与智谱 CogView（`cogview-3-flash`）预设 |
 | 界面 | Host `image_generate` 工具 + Web 结果卡片 + Plugins 设置页签 |
